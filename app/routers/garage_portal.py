@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-
+import os
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
