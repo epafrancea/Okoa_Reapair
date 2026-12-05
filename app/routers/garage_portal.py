@@ -15,7 +15,8 @@ from app.models.user import GarageModel
 router = APIRouter(prefix="/garage", tags=["Garage Portal"])
 templates = Jinja2Templates(directory="app/templates")
 
-SECRET_KEY = "okoarepair-secret-key-change-in-prod"
+
+SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-secret-key-change-in-prod")
 ALGORITHM = "HS256"
 AUTH_COOKIE_NAME = "okoa_auth_token"
 
