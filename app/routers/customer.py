@@ -1,0 +1,514 @@
+import os
+import random
+import smtplib
+import uuid
+from datetime import datetime, timedelta
+from email.message import EmailMessage
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from jose import JWTError, jwt
+from passlib.context import CryptContext
+from passlib.exc import UnknownHashError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models.incident import Incident as RescueRequestModel
+from app.models.insurer import InsurerModel
+from app.models.user import CustomerModel, GarageModel
+
+router = APIRouter()
+templates = Jinja2Templates(directory="app/templates")
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
+
+SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-secret-key-change-in-prod")
+ALGORITHM = "HS256"
+COOKIE_NAME = "okoa_customer_token"
+UPLOAD_DIR = "app/static/uploads/incidents"
+
+
+def hash_password(password: str) -> str:
+    return pwd_context.hash(password)
+
+
+def verify_password(plain: str, hashed: Optional[str]) -> bool:
+    if not hashed:
+        return False
+    try:
+        return pwd_context.verify(plain, hashed)
+    except UnknownHashError:
+        return plain == hashed
+
+
+def create_access_token(customer_id: int) -> str:
+    expire = datetime.utcnow() + timedelta(days=7)
+    return jwt.encode({"sub": str(customer_id), "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def get_current_customer(request: Request, db: Session = Depends(get_db)):
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        customer_id = int(payload.get("sub"))
+        return db.query(CustomerModel).filter(CustomerModel.id == customer_id).first()
+    except (JWTError, TypeError, ValueError):
+        return None
+
+
+def _save_file_to_disk(file: Optional[UploadFile], prefix: str) -> Optional[str]:
+    if not file or not file.filename:
+        return None
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    ext = os.path.splitext(file.filename)[1].lower() or (".mp4" if prefix == "vid" else ".jpg")
+    filename = f"{prefix}_{uuid.uuid4().hex}{ext}"
+    save_path = os.path.join(UPLOAD_DIR, filename)
+    content = file.file.read()
+    if not content:
+        return None
+    with open(save_path, "wb") as f:
+        f.write(content)
+    return f"/static/uploads/incidents/{filename}"
+
+
+def send_reset_code_email(to_email: str, code: str) -> None:
+    smtp_host = os.getenv("SMTP_HOST")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER")
+    smtp_pass = os.getenv("SMTP_PASS")
+    from_email = os.getenv("SMTP_FROM", smtp_user or "no-reply@okoarepair.co.tz")
+
+    if not smtp_host or not smtp_user or not smtp_pass:
+        print(f"[OkoaRepair Reset Code] To: {to_email} | Code: {code}")
+        return
+
+    msg = EmailMessage()
+    msg["Subject"] = "OkoaRepair — Code ya Kubadilisha Nenosiri"
+    msg["From"] = from_email
+    msg["To"] = to_email
+    msg.set_content(
+        f"Habari,\n\nCode yako ya kubadilisha nenosiri la OkoaRepair ni: {code}\n"
+        f"Code hii itaisha baada ya dakika 10.\n\nOkoaRepair"
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port) as server:
+        server.starttls()
+        server.login(smtp_user, smtp_pass)
+        server.send_message(msg)
+
+
+@router.get("/customer/register", response_class=HTMLResponse)
+def register_page(request: Request, next: str = "/customer/report-form"):
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/register.html",
+        context={"next_url": next, "error": None},
+    )
+
+
+@router.post("/customer/register", response_class=HTMLResponse)
+def register_customer(
+    request: Request,
+    response: Response,
+    full_name: str = Form(...),
+    phone: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    next_url: str = Form("/customer/report-form"),
+    db: Session = Depends(get_db),
+):
+    clean_phone = phone.strip()
+    clean_email = email.strip().lower()
+
+    existing_email = db.query(CustomerModel).filter(CustomerModel.email == clean_email).first()
+    if existing_email:
+        return templates.TemplateResponse(
+            request=request,
+            name="customer/register.html",
+            context={
+                "next_url": next_url,
+                "error": "Barua pepe hiyo imeshatumika. Tafadhali ingia kwenye akaunti yako.",
+            },
+        )
+
+    customer = CustomerModel(
+        full_name=full_name.strip(),
+        phone=clean_phone,
+        email=clean_email,
+        password=hash_password(password),
+    )
+    db.add(customer)
+    db.commit()
+    db.refresh(customer)
+
+    token = create_access_token(customer.id)
+    redirect = RedirectResponse(url=next_url, status_code=303)
+    redirect.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=60 * 60 * 24 * 7,
+    )
+    return redirect
+
+
+@router.get("/customer/login", response_class=HTMLResponse)
+def login_page(request: Request, next: str = "/customer/report-form"):
+    return templates.TemplateResponse(
+        request=request,
+        name="auth/login.html",
+        context={"next_url": next, "error": None},
+    )
+
+
+@router.post("/customer/login", response_class=HTMLResponse)
+def login_customer(
+    request: Request,
+    phone: str = Form(...),
+    password: str = Form(...),
+    next_url: str = Form("/customer/report-form"),
+    db: Session = Depends(get_db),
+):
+    identifier = phone.strip()
+    customer = (
+        db.query(CustomerModel)
+        .filter((CustomerModel.phone == identifier) | (CustomerModel.email == identifier.lower()))
+        .first()
+    )
+    if not customer or not verify_password(password, customer.password):
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/login.html",
+            context={
+                "next_url": next_url,
+                "error": "Namba ya simu/barua pepe au nenosiri si sahihi.",
+            },
+        )
+
+    if not customer.password.startswith("$pbkdf2-sha256$"):
+        customer.password = hash_password(password)
+        db.commit()
+
+    token = create_access_token(customer.id)
+    redirect = RedirectResponse(url=next_url, status_code=303)
+    redirect.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=60 * 60 * 24 * 7,
+    )
+    return redirect
+
+
+@router.post("/customer/logout")
+def logout_customer():
+    redirect = RedirectResponse(url="/customer/login", status_code=303)
+    redirect.delete_cookie(COOKIE_NAME)
+    return redirect
+
+
+@router.get("/auth/forgot-password", response_class=HTMLResponse)
+def forgot_password_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="auth/forgot_password.html",
+        context={"email": "", "message": None, "error": None},
+    )
+
+
+@router.post("/auth/forgot-password", response_class=HTMLResponse)
+def forgot_password_send_code(
+    request: Request,
+    email: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    clean_email = email.strip().lower()
+    customer = db.query(CustomerModel).filter(CustomerModel.email == clean_email).first()
+    if not customer:
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/forgot_password.html",
+            context={
+                "email": clean_email,
+                "message": None,
+                "error": "Hakuna akaunti iliyosajiliwa kwa barua pepe hiyo.",
+            },
+        )
+
+    code = f"{random.randint(100000, 999999)}"
+    customer.reset_code = code
+    customer.reset_code_expires = datetime.utcnow() + timedelta(minutes=10)
+    db.commit()
+
+    send_reset_code_email(clean_email, code)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="auth/forgot_password.html",
+        context={
+            "email": clean_email,
+            "message": "Code ya uthibitisho imetumwa kwenye barua pepe yako. Ingiza hapa chini pamoja na nenosiri jipya.",
+            "error": None,
+        },
+    )
+
+
+@router.post("/auth/reset-password", response_class=HTMLResponse)
+def reset_password_submit(
+    request: Request,
+    email: str = Form(...),
+    code: str = Form(...),
+    new_password: str = Form(...),
+    confirm_password: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    clean_email = email.strip().lower()
+    if new_password != confirm_password:
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/forgot_password.html",
+            context={
+                "email": clean_email,
+                "message": None,
+                "error": "Nenosiri jipya na kurudia nenosiri havifanani.",
+            },
+        )
+
+    customer = db.query(CustomerModel).filter(CustomerModel.email == clean_email).first()
+    now = datetime.utcnow()
+
+    if (
+        not customer
+        or not getattr(customer, "reset_code", None)
+        or customer.reset_code != code.strip()
+        or not getattr(customer, "reset_code_expires", None)
+        or customer.reset_code_expires < now
+    ):
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/forgot_password.html",
+            context={
+                "email": clean_email,
+                "message": None,
+                "error": "Code si sahihi au muda wake umekwisha. Tuma code nyingine.",
+            },
+        )
+
+    customer.password = hash_password(new_password)
+    customer.reset_code = None
+    customer.reset_code_expires = None
+    db.commit()
+
+    return RedirectResponse(url="/customer/login", status_code=303)
+
+
+@router.get("/customer/report-form", response_class=HTMLResponse)
+def report_form_page(request: Request, db: Session = Depends(get_db)):
+    customer = get_current_customer(request, db)
+    if not customer:
+        return RedirectResponse(url="/customer/login?next=/customer/report-form", status_code=303)
+
+    approved_insurers = (
+        db.query(InsurerModel)
+        .filter(InsurerModel.status == "APPROVED")
+        .order_by(InsurerModel.company_name.asc())
+        .all()
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/report.html",
+        context={
+            "customer": customer,
+            "insurers": approved_insurers,
+        },
+    )
+
+
+@router.get("/customer/nearby-garages")
+def get_nearby_garages(lat: float, lng: float, db: Session = Depends(get_db)):
+    garages = db.query(GarageModel).all()
+    items = []
+    for g in garages:
+        lat_val = getattr(g, "latitude", None)
+        lng_val = getattr(g, "longitude", None)
+        if lat_val is not None and lng_val is not None:
+            items.append({
+                "id": g.id,
+                "name": g.garage_name,
+                "phone": g.phone,
+                "area": g.location or "Karibu nawe",
+                "latitude": float(lat_val),
+                "longitude": float(lng_val),
+            })
+    return {"status": "success", "garages": items}
+
+
+@router.post("/customer/request-garage")
+async def create_rescue_request(
+    request: Request,
+    garage_id: Optional[int] = Form(None),
+    insurer_id: Optional[int] = Form(None),
+    policy_number: Optional[str] = Form(None),
+    vehicle_plate: Optional[str] = Form(None),
+    incident_type: Optional[str] = Form(None),
+    problem_description: Optional[str] = Form(None),
+    latitude: Optional[float] = Form(None),
+    longitude: Optional[float] = Form(None),
+    photo: Optional[UploadFile] = File(None),
+    video: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+):
+    customer = get_current_customer(request, db)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Tafadhali ingia kwenye akaunti kwanza.")
+
+    content_type = request.headers.get("content-type", "")
+    if "application/json" in content_type:
+        data = await request.json()
+        garage_id = int(data["garage_id"]) if data.get("garage_id") else None
+        insurer_id = int(data["insurer_id"]) if data.get("insurer_id") else None
+        policy_number = data.get("policy_number")
+        vehicle_plate = data.get("vehicle_plate")
+        incident_type = data.get("incident_type", "Dharura")
+        problem_description = data.get("problem_description", "")
+        latitude = float(data["latitude"])
+        longitude = float(data["longitude"])
+
+    if latitude is None or longitude is None:
+        raise HTTPException(status_code=400, detail="Latitude na Longitude zinahitajika.")
+
+    selected_insurer_id = None
+    selected_insurer_name = None
+    if insurer_id and int(insurer_id) > 0:
+        ins_obj = db.query(InsurerModel).filter(InsurerModel.id == int(insurer_id)).first()
+        if ins_obj:
+            selected_insurer_id = ins_obj.id
+            selected_insurer_name = ins_obj.company_name
+
+    photo_url = _save_file_to_disk(photo, "img")
+    video_url = _save_file_to_disk(video, "vid")
+
+    req_obj = RescueRequestModel(
+        customer_id=customer.id,
+        garage_id=int(garage_id) if garage_id and int(garage_id) > 0 else None,
+        insurer_id=selected_insurer_id,
+        insurer_name=selected_insurer_name,
+        policy_number=(policy_number or "").strip().upper() or None,
+        vehicle_plate=(vehicle_plate or "").strip().upper() or None,
+        incident_type=(incident_type or "Dharura").strip(),
+        problem_description=(problem_description or "").strip(),
+        latitude=float(latitude),
+        longitude=float(longitude),
+        photo_path=photo_url,
+        media_path=photo_url or video_url,
+        video_path=video_url,
+        status="PENDING",
+    )
+    db.add(req_obj)
+    db.commit()
+    db.refresh(req_obj)
+
+    return {
+        "status": "success",
+        "request_id": req_obj.id,
+        "req_status": req_obj.status,
+        "insurer_name": selected_insurer_name,
+        "photo_url": photo_url,
+        "video_url": video_url,
+    }
+
+
+@router.get("/customer/request-status/{request_id}")
+def get_request_status(request_id: int, request: Request, db: Session = Depends(get_db)):
+    customer = get_current_customer(request, db)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    req_obj = (
+        db.query(RescueRequestModel)
+        .filter(RescueRequestModel.id == request_id, RescueRequestModel.customer_id == customer.id)
+        .first()
+    )
+    if not req_obj:
+        raise HTTPException(status_code=404, detail="Ombi halijapatikana")
+
+    garage = db.query(GarageModel).filter(GarageModel.id == req_obj.garage_id).first()
+    return {
+        "status": req_obj.status,
+        "request_id": req_obj.id,
+        "garage_name": garage.garage_name if garage else "",
+        "garage_phone": garage.phone if req_obj.status == "ACCEPTED" and garage else None,
+        "connect_url": f"/customer/connect/{req_obj.id}",
+    }
+
+
+@router.get("/customer/connect/{request_id}", response_class=HTMLResponse)
+def customer_connect_page(request_id: int, request: Request, db: Session = Depends(get_db)):
+    customer = get_current_customer(request, db)
+    if not customer:
+        return RedirectResponse(url="/customer/login", status_code=303)
+
+    req_obj = (
+        db.query(RescueRequestModel)
+        .filter(RescueRequestModel.id == request_id, RescueRequestModel.customer_id == customer.id)
+        .first()
+    )
+    if not req_obj or req_obj.status != "ACCEPTED":
+        return RedirectResponse(url="/customer/report-form", status_code=303)
+
+    garage = db.query(GarageModel).filter(GarageModel.id == req_obj.garage_id).first()
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/call_chat.html",
+        context={
+            "role": "customer",
+            "rescue_request": req_obj,
+            "customer": customer,
+            "garage": garage,
+            "peer_phone": garage.phone if garage else "",
+            "peer_name": garage.garage_name if garage else "Gereji",
+        },
+    )
+
+
+@router.post("/customer/upload-media/{request_id}")
+async def upload_incident_media(
+    request_id: int,
+    request: Request,
+    media: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    customer = get_current_customer(request, db)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    req_obj = (
+        db.query(RescueRequestModel)
+        .filter(RescueRequestModel.id == request_id, RescueRequestModel.customer_id == customer.id)
+        .first()
+    )
+    if not req_obj or req_obj.status != "ACCEPTED":
+        raise HTTPException(status_code=403, detail="Picha/video hutumwa baada ya gereji kukubali ombi.")
+
+    ext = os.path.splitext(media.filename)[1].lower()
+    is_video = ext in {".mp4", ".mov", ".webm", ".mkv", ".avi"}
+    saved_url = _save_file_to_disk(media, "vid" if is_video else "img")
+
+    if is_video:
+        req_obj.video_path = saved_url
+    else:
+        req_obj.photo_path = saved_url
+    req_obj.media_path = saved_url
+    db.commit()
+
+    return {
+        "status": "success",
+        "media_url": saved_url,
+        "photo_url": req_obj.photo_path,
+        "video_url": req_obj.video_path,
+    }

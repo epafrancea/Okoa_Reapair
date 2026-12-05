@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Admin Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+    <!-- Top Command Bar -->
+    <nav class="bg-blue-950 text-white shadow-md border-b border-blue-900/70 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                    <span class="text-lg font-black tracking-wide block leading-tight">
+                        OkoaRepair <span class="text-amber-400">Admin Command</span>
+                    </span>
+                    <span class="text-[11px] text-blue-200">{{ admin_email }}</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Language Switcher -->
+                <div class="bg-slate-900 border border-slate-700 rounded-full p-1 flex items-center">
+                    <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                            class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en"
+                            class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+                </div>
+
+                <!-- Theme Switcher -->
+                <button type="button" onclick="toggleTheme()"
+                        class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+                    <i id="theme-icon" class="fa-solid fa-sun"></i>
+                    <span id="theme-label">Light Mode</span>
+                </button>
+
+                <a href="/admin/logout"
+                   class="bg-red-600 hover:bg-red-700 px-3.5 py-1.5 rounded-lg text-xs font-bold transition"
+                   data-sw="Toka" data-en="Logout">
+                    Toka
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+        <!-- Executive KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400" data-sw="Matukio Yote" data-en="Total Incidents">Matukio Yote</p>
+                <h3 class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">{{ stats.total_incidents }}</h3>
+                <p class="text-[11px] text-slate-500 mt-1">Towing: <strong>{{ stats.towing_incidents }}</strong></p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400" data-sw="Ufanisi (SLA Rate)" data-en="Completion SLA">Ufanisi (SLA Rate)</p>
+                <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{{ stats.sla_rate }}%</h3>
+                <p class="text-[11px] text-slate-500 mt-1">{{ stats.completed_incidents }} / {{ stats.total_incidents }} <span data-sw="Zimekamilika" data-en="Completed">Zimekamilika</span></p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400" data-sw="Bima Zinasubiri" data-en="Pending Insurers">Bima Zinasubiri</p>
+                <h3 class="text-2xl font-black text-amber-500 mt-1">{{ stats.pending_insurers }}</h3>
+                <p class="text-[11px] text-slate-500 mt-1"><span data-sw="Jumla ya Bima" data-en="Total Insurers">Jumla ya Bima</span>: <strong>{{ stats.total_insurers }}</strong></p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400" data-sw="Mtandao wa Gereji" data-en="Garage Network">Mtandao wa Gereji</p>
+                <h3 class="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1">{{ stats.approved_garages }}</h3>
+                <p class="text-[11px] text-slate-500 mt-1"><span data-sw="Jumla ya Gereji" data-en="Total Garages">Jumla ya Gereji</span>: <strong>{{ stats.total_garages }}</strong></p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400" data-sw="Wateja Waliosajiliwa" data-en="Registered Customers">Wateja Waliosajiliwa</p>
+                <h3 class="text-2xl font-black text-cyan-600 dark:text-cyan-400 mt-1">{{ stats.total_customers }}</h3>
+                <p class="text-[11px] text-slate-500 mt-1" data-sw="Watumiaji hai" data-en="Active users">Watumiaji hai</p>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-4 pt-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                <button type="button" onclick="switchTab('overview')" id="tab-btn-overview"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-slate-800">
+                    <i class="fa-solid fa-chart-line mr-1.5"></i>
+                    <span data-sw="Muhtasari & SLA" data-en="Overview & SLA">Muhtasari & SLA</span>
+                </button>
+
+                <button type="button" onclick="switchTab('insurers')" id="tab-btn-insurers"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-500">
+                    <i class="fa-solid fa-building-shield mr-1.5"></i>
+                    <span data-sw="Makampuni ya Bima" data-en="Insurance Companies">Makampuni ya Bima</span>
+                    {% if stats.pending_insurers > 0 %}
+                    <span class="ml-1.5 bg-amber-500 text-slate-950 text-[11px] px-2 py-0.5 rounded-full font-black">{{ stats.pending_insurers }}</span>
+                    {% endif %}
+                </button>
+
+                <button type="button" onclick="switchTab('incidents')" id="tab-btn-incidents"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-500">
+                    <i class="fa-solid fa-car-burst mr-1.5"></i>
+                    <span data-sw="Matukio & Madai" data-en="Incidents & Claims">Matukio & Madai</span> ({{ stats.total_incidents }})
+                </button>
+
+                <button type="button" onclick="switchTab('garages')" id="tab-btn-garages"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-500">
+                    <i class="fa-solid fa-warehouse mr-1.5"></i>
+                    <span data-sw="Magereji" data-en="Garages">Magereji</span> ({{ stats.total_garages }})
+                </button>
+
+                <button type="button" onclick="switchTab('customers')" id="tab-btn-customers"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-500">
+                    <i class="fa-solid fa-users mr-1.5"></i>
+                    <span data-sw="Wateja" data-en="Customers">Wateja</span> ({{ stats.total_customers }})
+                </button>
+            </div>
+
+            <div class="p-6">
+
+                <!-- TAB 1: OVERVIEW & CHARTS -->
+                <div id="tab-content-overview" class="tab-content space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-5">
+                            <h3 class="text-sm font-bold mb-3" data-sw="Hali ya Matukio Mfumo Mzima" data-en="System-Wide Incident Status">
+                                Hali ya Matukio Mfumo Mzima
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="adminIncidentChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-5">
+                            <h3 class="text-sm font-bold mb-3" data-sw="Ukuaji wa Wadau (Bima, Gereji, Wateja)" data-en="Ecosystem Entities Overview">
+                                Ukuaji wa Wadau (Bima, Gereji, Wateja)
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="adminEntityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if stats.pending_insurers > 0 %}
+                    <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-bell text-amber-500 text-xl"></i>
+                            <p class="text-sm font-semibold">
+                                <span data-sw="Kuna kampuni za bima zinazosubiri idhini yako (PENDING):" data-en="Insurance companies awaiting your approval (PENDING):">
+                                    Kuna kampuni za bima zinazosubiri idhini yako (PENDING):
+                                </span>
+                                <strong class="text-amber-500 ml-1">{{ stats.pending_insurers }}</strong>
+                            </p>
+                        </div>
+                        <button type="button" onclick="switchTab('insurers')"
+                                class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black px-4 py-2 rounded-lg transition">
+                            <span data-sw="Kagua na Idhinisha Sasa" data-en="Review & Approve Now">Kagua na Idhinisha Sasa</span>
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- TAB 2: INSURANCE COMPANIES APPROVAL -->
+                <div id="tab-content-insurers" class="tab-content hidden space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+                        <h2 class="text-lg font-bold" data-sw="Usimamizi wa Makampuni ya Bima" data-en="Insurance Companies Management">
+                            Usimamizi wa Makampuni ya Bima
+                        </h2>
+                        <a href="/insurer/register" target="_blank"
+                           class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-plus mr-1"></i>
+                            <span data-sw="Fomu ya Usajili wa Bima" data-en="Insurer Registration Form">Fomu ya Usajili wa Bima</span>
+                        </a>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="min-w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+                                    <th class="py-3 px-4">Insurer Code</th>
+                                    <th class="py-3 px-4" data-sw="Kampuni" data-en="Company Name">Kampuni</th>
+                                    <th class="py-3 px-4">Email & Simu</th>
+                                    <th class="py-3 px-4" data-sw="Hali" data-en="Status">Hali</th>
+                                    <th class="py-3 px-4" data-sw="Hatua za Admin" data-en="Admin Actions">Hatua za Admin</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                                {% for ins in insurers %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td class="py-3 px-4 font-mono font-bold text-blue-600 dark:text-blue-400">{{ ins.insurer_code }}</td>
+                                    <td class="py-3 px-4 font-bold">{{ ins.company_name }}</td>
+                                    <td class="py-3 px-4 text-xs">{{ ins.email }}<br><span class="text-slate-500">{{ ins.phone }}</span></td>
+                                    <td class="py-3 px-4">
+                                        {% if ins.status == 'APPROVED' %}
+                                            <span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs px-2.5 py-1 rounded font-bold">APPROVED</span>
+                                        {% elif ins.status == 'SUSPENDED' %}
+                                            <span class="bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300 text-xs px-2.5 py-1 rounded font-bold">SUSPENDED</span>
+                                        {% else %}
+                                            <span class="bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs px-2.5 py-1 rounded font-bold">PENDING</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex flex-wrap gap-2">
+                                            {% if ins.status != 'APPROVED' %}
+                                            <button type="button" onclick="setInsurerStatus({{ ins.id }}, 'APPROVED')"
+                                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-check mr-1"></i> Approve
+                                            </button>
+                                            {% endif %}
+                                            {% if ins.status != 'SUSPENDED' %}
+                                            <button type="button" onclick="setInsurerStatus({{ ins.id }}, 'SUSPENDED')"
+                                                    class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-ban mr-1"></i> Suspend
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="py-8 text-center text-slate-500"
+                                        data-sw="Hakuna kampuni ya bima iliyosajiliwa bado."
+                                        data-en="No insurance companies registered yet.">
+                                        Hakuna kampuni ya bima iliyosajiliwa bado.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: INCIDENTS & CLAIMS CONTROL -->
+                <div id="tab-content-incidents" class="tab-content hidden space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+                        <input type="text" id="adminIncidentSearch" onkeyup="filterTable('adminIncidentSearch', 'admin-incidents-table')"
+                               placeholder="Tafuta INC, Bima, Policy, Plate, au Gereji..."
+                               class="w-full sm:w-96 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+
+                        <button type="button" onclick="downloadTableCSV('admin-incidents-table', 'okoarepair_all_incidents.csv')"
+                                class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg transition">
+                            <i class="fa-solid fa-download mr-1"></i>
+                            <span data-sw="Pakua CSV" data-en="Download CSV">Pakua CSV</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table id="admin-incidents-table" class="min-w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+                                    <th class="py-3 px-4">ID</th>
+                                    <th class="py-3 px-4" data-sw="Bima & Sera" data-en="Insurer & Policy">Bima & Sera</th>
+                                    <th class="py-3 px-4" data-sw="Gari & Tatizo" data-en="Vehicle & Issue">Gari & Tatizo</th>
+                                    <th class="py-3 px-4" data-sw="Panga Gereji" data-en="Assign Garage">Panga Gereji</th>
+                                    <th class="py-3 px-4" data-sw="Hali (Status)" data-en="Status">Hali (Status)</th>
+                                    <th class="py-3 px-4" data-sw="Hifadhi" data-en="Save">Hifadhi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                                {% for item in incidents %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td class="py-3 px-4 font-bold">
+                                        INC-{{ item.incident_id }}<br>
+                                        <span class="text-[11px] text-slate-500 font-normal">{{ item.created_at }}</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-xs">
+                                        <strong>{{ item.insurer_name }}</strong><br>
+                                        <span class="font-mono text-slate-500">Policy: {{ item.policy_number }}</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-xs">
+                                        <strong>{{ item.vehicle_plate }}</strong> — {{ item.incident_type }}
+                                        {% if item.requires_towing %}
+                                            <span class="ml-1 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[10px] px-1.5 py-0.5 rounded font-bold">Towing</span>
+                                        {% endif %}
+                                        <br><span class="text-slate-500">GPS: {{ item.latitude }}, {{ item.longitude }}</span>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <select id="garage-select-{{ item.incident_id }}"
+                                                class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+                                            <option value="0">-- Haijapangiwa --</option>
+                                            {% for g in garages %}
+                                            <option value="{{ g.id }}" {% if item.garage_id == g.id %}selected{% endif %}>
+                                                {{ g.garage_name }} ({{ g.garage_id }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <select id="status-select-{{ item.incident_id }}"
+                                                class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                                            {% for st in ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] %}
+                                            <option value="{{ st }}" {% if item.status == st %}selected{% endif %}>{{ st }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <button type="button" onclick="saveIncidentChanges({{ item.incident_id }})"
+                                                class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                            <i class="fa-solid fa-floppy-disk mr-1"></i> Save
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-slate-500">Hakuna matukio kwenye mfumo bado.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 4: GARAGES MANAGEMENT -->
+                <div id="tab-content-garages" class="tab-content hidden space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+                        <input type="text" id="adminGarageSearch" onkeyup="filterTable('adminGarageSearch', 'admin-garages-table')"
+                               placeholder="Tafuta Jina la Gereji, ID, au Eneo..."
+                               class="w-full sm:w-80 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table id="admin-garages-table" class="min-w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+                                    <th class="py-3 px-4">Garage ID</th>
+                                    <th class="py-3 px-4" data-sw="Jina la Gereji" data-en="Garage Name">Jina la Gereji</th>
+                                    <th class="py-3 px-4" data-sw="Eneo & Mawasiliano" data-en="Location & Contact">Eneo & Mawasiliano</th>
+                                    <th class="py-3 px-4" data-sw="Hali" data-en="Status">Hali</th>
+                                    <th class="py-3 px-4" data-sw="Hatua" data-en="Actions">Hatua</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                                {% for g in garages %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td class="py-3 px-4 font-mono font-bold text-purple-600 dark:text-purple-400">{{ g.garage_id }}</td>
+                                    <td class="py-3 px-4 font-bold">{{ g.garage_name }}</td>
+                                    <td class="py-3 px-4 text-xs">{{ g.location }}<br><span class="text-slate-500">{{ g.phone }} | {{ g.email }}</span></td>
+                                    <td class="py-3 px-4">
+                                        {% if g.status == 'APPROVED' %}
+                                            <span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs px-2.5 py-1 rounded font-bold">APPROVED</span>
+                                        {% elif g.status == 'SUSPENDED' %}
+                                            <span class="bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300 text-xs px-2.5 py-1 rounded font-bold">SUSPENDED</span>
+                                        {% else %}
+                                            <span class="bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs px-2.5 py-1 rounded font-bold">{{ g.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex flex-wrap gap-2">
+                                            {% if g.status != 'APPROVED' %}
+                                            <button type="button" onclick="setGarageStatus({{ g.id }}, 'APPROVED')"
+                                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                Approve
+                                            </button>
+                                            {% endif %}
+                                            {% if g.status != 'SUSPENDED' %}
+                                            <button type="button" onclick="setGarageStatus({{ g.id }}, 'SUSPENDED')"
+                                                    class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                Suspend
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="py-8 text-center text-slate-500">Hakuna magereji yaliyosajiliwa bado.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 5: CUSTOMERS -->
+                <div id="tab-content-customers" class="tab-content hidden">
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table class="min-w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+                                    <th class="py-3 px-4">ID</th>
+                                    <th class="py-3 px-4" data-sw="Jina" data-en="Full Name">Jina</th>
+                                    <th class="py-3 px-4">Email</th>
+                                    <th class="py-3 px-4" data-sw="Simu" data-en="Phone">Simu</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                                {% for c in customers %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td class="py-3 px-4 font-bold">#{{ c.id }}</td>
+                                    <td class="py-3 px-4 font-semibold">{{ c.full_name or c.name or '-' }}</td>
+                                    <td class="py-3 px-4 text-xs">{{ c.email or '-' }}</td>
+                                    <td class="py-3 px-4 text-xs">{{ c.phone or '-' }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="py-8 text-center text-slate-500">Hakuna wateja waliosajiliwa bado.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let incidentChart = null;
+        let entityChart = null;
+
+        function isDarkMode() {
+            return document.documentElement.classList.contains("dark");
+        }
+
+        function applyTheme(dark) {
+            const root = document.getElementById("html-root");
+            const icon = document.getElementById("theme-icon");
+            const label = document.getElementById("theme-label");
+
+            if (dark) {
+                root.classList.add("dark");
+                icon.className = "fa-solid fa-sun";
+                label.innerText = "Light Mode";
+            } else {
+                root.classList.remove("dark");
+                icon.className = "fa-solid fa-moon";
+                label.innerText = "Dark Mode";
+            }
+            localStorage.setItem("okoarepair_theme", dark ? "dark" : "light");
+            renderAdminCharts();
+        }
+
+        function toggleTheme() {
+            applyTheme(!isDarkMode());
+        }
+
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("page-title").innerText =
+                lang === "sw" ? "OkoaRepair — Admin Command Center" : "OkoaRepair — Admin Command Center";
+
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+
+            localStorage.setItem("okoarepair_lang", lang);
+            renderAdminCharts();
+        }
+
+        function renderAdminCharts() {
+            const dark = isDarkMode();
+            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            const textColor = dark ? "#E2E8F0" : "#1E293B";
+            const gridColor = dark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)";
+
+            const incCtx = document.getElementById("adminIncidentChart");
+            const entCtx = document.getElementById("adminEntityChart");
+            if (!incCtx || !entCtx) return;
+
+            if (incidentChart) incidentChart.destroy();
+            if (entityChart) entityChart.destroy();
+
+            incidentChart = new Chart(incCtx, {
+                type: "doughnut",
+                data: {
+                    labels: ["Pending", "Active", "Completed"],
+                    datasets: [{
+                        data: [
+                            {{ stats.pending_incidents }},
+                            {{ stats.active_incidents }},
+                            {{ stats.completed_incidents }}
+                        ],
+                        backgroundColor: ["#3B82F6", "#F59E0B", "#10B981"],
+                        borderColor: dark ? "#0F172A" : "#FFFFFF",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "right",
+                            labels: { color: textColor, font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+
+            entityChart = new Chart(entCtx, {
+                type: "bar",
+                data: {
+                    labels: lang === "sw"
+                        ? ["Makampuni ya Bima", "Magereji", "Wateja"]
+                        : ["Insurers", "Garages", "Customers"],
+                    datasets: [{
+                        label: lang === "sw" ? "Idadi" : "Count",
+                        data: [
+                            {{ stats.total_insurers }},
+                            {{ stats.total_garages }},
+                            {{ stats.total_customers }}
+                        ],
+                        backgroundColor: ["#F59E0B", "#8B5CF6", "#06B6D4"],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor } }
+                    },
+                    scales: {
+                        x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: textColor, precision: 0 },
+                            grid: { color: gridColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-500";
+            });
+            const content = document.getElementById("tab-content-" + tabName);
+            const activeBtn = document.getElementById("tab-btn-" + tabName);
+            if (content) content.classList.remove("hidden");
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-slate-800";
+            }
+            if (tabName === "overview") renderAdminCharts();
+        }
+
+        async function setInsurerStatus(insurerId, status) {
+            const res = await fetch(`/admin/insurers/${insurerId}/status`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert(data.detail || "Hitilafu imetokea.");
+            }
+        }
+
+        async function setGarageStatus(garageId, status) {
+            const res = await fetch(`/admin/garages/${garageId}/status`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert(data.detail || "Hitilafu imetokea.");
+            }
+        }
+
+        async function saveIncidentChanges(incidentId) {
+            const garageVal = parseInt(document.getElementById(`garage-select-${incidentId}`).value, 10);
+            const statusVal = document.getElementById(`status-select-${incidentId}`).value;
+
+            const res = await fetch(`/admin/incidents/${incidentId}/manage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ garage_id: garageVal, status: statusVal })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert(data.detail || "Hitilafu imetokea.");
+            }
+        }
+
+        function filterTable(inputId, tableId) {
+            const q = document.getElementById(inputId).value.toLowerCase();
+            const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+            rows.forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(q) ? "" : "none";
+            });
+        }
+
+        function downloadTableCSV(tableId, filename) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            const rows = Array.from(table.querySelectorAll("tr"));
+            const csv = rows.map(row =>
+                Array.from(row.querySelectorAll("th, td"))
+                    .map(cell => `"${cell.innerText.trim().replace(/"/g, '""')}"`)
+                    .join(",")
+            ).join("\n");
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const savedTheme = localStorage.getItem("okoarepair_theme") || "dark";
+            applyTheme(savedTheme === "dark");
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+        });
+    </script>
+</body>
+</html>

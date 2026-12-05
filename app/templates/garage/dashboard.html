@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Garage Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+    <!-- Navbar -->
+    <nav class="bg-blue-950 text-white shadow-md border-b border-blue-900/60">
+        <div class="container mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-warehouse text-2xl text-amber-400"></i>
+                <span class="text-lg sm:text-xl font-black tracking-wide">
+                    OkoaRepair <span class="text-amber-400" data-sw="Garage Portal" data-en="Garage Portal">Garage Portal</span>
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Language Switcher -->
+                <div class="bg-slate-900/90 border border-slate-700 rounded-full p-1 flex items-center">
+                    <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                            class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en"
+                            class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+                </div>
+
+                <!-- Theme Switcher (White / Black) -->
+                <button type="button" onclick="toggleTheme()" id="theme-toggle-btn"
+                        class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                    <span id="theme-label" data-sw="Dark Mode" data-en="Dark Mode">Dark Mode</span>
+                </button>
+
+                <span class="bg-blue-900/80 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-blue-700/70">
+                    {{ garage.garage_name }} ({{ garage.garage_id }})
+                </span>
+
+                <a href="/auth/login"
+                   class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition"
+                   data-sw="Toka" data-en="Logout">
+                    Toka
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 sm:px-6 py-7">
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-7">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                       data-sw="Hali ya Gereji" data-en="Garage Status">Hali ya Gereji</p>
+                    <h3 id="garage-status-label" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center mt-1">
+                        <span id="garage-status-dot" class="h-3 w-3 bg-emerald-500 rounded-full inline-block mr-2 animate-pulse"></span>
+                        <span id="garage-status-text">Online</span>
+                    </h3>
+                </div>
+                <button type="button" onclick="toggleStatus()" id="status-btn"
+                        class="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">
+                    Offline
+                </button>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Maombi Mapya" data-en="New Requests">Maombi Mapya</p>
+                <h3 class="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">{{ incoming_requests | length }}</h3>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Kazi Zinazoendelea" data-en="Active Jobs">Kazi Zinazoendelea</p>
+                <h3 class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">{{ active_jobs | length }}</h3>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Zilizokamilika (SLA)" data-en="Completed (SLA)">Zilizokamilika (SLA)</p>
+                <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                    {{ completed_jobs | length }}
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">({{ completion_rate }}%)</span>
+                </h3>
+            </div>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="bg-white dark:bg-slate-900 rounded-t-xl shadow-sm border border-b-0 border-slate-200 dark:border-slate-800 px-4 pt-3 flex flex-wrap gap-2">
+            <button type="button" onclick="switchTab('dispatch')" id="tab-btn-dispatch"
+                    class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800">
+                <i class="fa-solid fa-bell mr-1.5"></i>
+                <span data-sw="Maombi Mapya" data-en="Dispatch">Maombi Mapya</span> ({{ incoming_requests | length }})
+            </button>
+
+            <button type="button" onclick="switchTab('active')" id="tab-btn-active"
+                    class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                <i class="fa-solid fa-wrench mr-1.5"></i>
+                <span data-sw="Kazi Zinazoendelea" data-en="Active Jobs">Kazi Zinazoendelea</span> ({{ active_jobs | length }})
+            </button>
+
+            <button type="button" onclick="switchTab('comm')" id="tab-btn-comm"
+                    class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                <i class="fa-solid fa-comments mr-1.5"></i>
+                <span data-sw="Messages & Calls" data-en="Messages & Calls">Messages & Calls</span>
+            </button>
+
+            <button type="button" onclick="switchTab('history')" id="tab-btn-history"
+                    class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                <i class="fa-solid fa-chart-line mr-1.5"></i>
+                <span data-sw="Historia & SLA" data-en="History & SLA">Historia & SLA</span> ({{ completed_jobs | length }})
+            </button>
+
+            <button type="button" onclick="switchTab('profile')" id="tab-btn-profile"
+                    class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                <i class="fa-solid fa-id-card mr-1.5"></i>
+                <span data-sw="Wasifu & Live GPS" data-en="Profile & Live GPS">Wasifu & Live GPS</span>
+            </button>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="bg-white dark:bg-slate-900 rounded-b-xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+
+            <!-- TAB 1: DISPATCH -->
+            <div id="tab-content-dispatch" class="tab-content space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3 mb-4">
+                    <h2 class="text-lg font-bold"
+                        data-sw="Maombi ya Dharura Yanayoingia" data-en="Incoming Emergency Requests">
+                        Maombi ya Dharura Yanayoingia
+                    </h2>
+                    <button type="button" onclick="playAlarm()"
+                            class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition">
+                        <i class="fa-solid fa-volume-high mr-1"></i>
+                        <span data-sw="Jaribu Alramu" data-en="Test Alarm">Jaribu Alramu</span>
+                    </button>
+                </div>
+
+                {% if incoming_requests %}
+                    {% for req in incoming_requests %}
+                    <div class="border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-slate-800/70 p-5 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="bg-blue-700 text-white text-xs px-2.5 py-0.5 rounded font-bold">INC-{{ req.incident_id }}</span>
+                                <span class="text-sm font-bold">{{ req.customer_name or 'Mteja' }}</span>
+                                {% if req.customer_phone %}
+                                    <a href="tel:{{ req.customer_phone }}" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 underline">
+                                        <i class="fa-solid fa-phone mr-1"></i>{{ req.customer_phone }}
+                                    </a>
+                                {% endif %}
+                                {% if req.requires_towing %}
+                                    <span class="bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-xs px-2 py-0.5 rounded font-bold"
+                                          data-sw="Towing Inahitajika" data-en="Towing Required">Towing Inahitajika</span>
+                                {% endif %}
+                            </div>
+
+                            <p class="text-sm text-slate-700 dark:text-slate-200">
+                                {{ req.problem_description or req.incident_type }}
+                            </p>
+
+                            {% if req.photo_url %}
+                                <img src="{{ req.photo_url }}" alt="Customer photo" class="max-h-40 rounded-lg border border-slate-300 dark:border-slate-700 mt-2">
+                            {% endif %}
+                            {% if req.video_url %}
+                                <video src="{{ req.video_url }}" controls playsinline class="max-h-40 rounded-lg border border-slate-300 dark:border-slate-700 mt-2"></video>
+                            {% endif %}
+
+                            <p class="text-xs text-slate-600 dark:text-slate-300">
+                                <i class="fa-solid fa-location-dot text-red-500 mr-1"></i>
+                                GPS: <strong>{{ req.latitude }}, {{ req.longitude }}</strong> |
+                                {{ req.created_at.strftime('%Y-%m-%d %H:%M') if req.created_at else '-' }}
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
+                            <button type="button" onclick="openCustomerComm({{ req.incident_id }}, '{{ (req.customer_name or 'Mteja') | replace("'", "\\'") }}', '{{ req.customer_phone or '' }}')"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition">
+                                <i class="fa-solid fa-comment-dots mr-1"></i>
+                                <span data-sw="Chat / Simu" data-en="Chat / Call">Chat / Simu</span>
+                            </button>
+                            <button type="button" onclick="respondJob({{ req.incident_id }}, 'ACCEPT')"
+                                    class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
+                                <i class="fa-solid fa-check mr-1"></i>
+                                <span data-sw="Kubali" data-en="Accept">Kubali</span>
+                            </button>
+                            <button type="button" onclick="respondJob({{ req.incident_id }}, 'REJECT')"
+                                    class="flex-1 md:flex-none bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
+                                <i class="fa-solid fa-xmark mr-1"></i>
+                                <span data-sw="Kataa" data-en="Reject">Kataa</span>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-slate-500 dark:text-slate-400 text-center py-8"
+                       data-sw="Hakuna maombi mapya ya dharura kwa sasa."
+                       data-en="No new emergency requests at the moment.">
+                        Hakuna maombi mapya ya dharura kwa sasa.
+                    </p>
+                {% endif %}
+            </div>
+
+            <!-- TAB 2: ACTIVE JOBS -->
+            <div id="tab-content-active" class="tab-content hidden space-y-4">
+                <h2 class="text-lg font-bold border-b border-slate-200 dark:border-slate-800 pb-3 mb-4"
+                    data-sw="Kazi Zilizokubaliwa na Gereji Yako" data-en="Active Jobs Assigned to Your Garage">
+                    Kazi Zilizokubaliwa na Gereji Yako
+                </h2>
+
+                {% if active_jobs %}
+                    {% for job in active_jobs %}
+                    <div class="border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-slate-800/70 p-5 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="bg-amber-600 text-white text-xs px-2.5 py-0.5 rounded font-bold">{{ job.status }}</span>
+                                <span class="text-sm font-bold">INC-{{ job.incident_id }} — {{ job.customer_name or 'Mteja' }}</span>
+                                {% if job.customer_phone %}
+                                    <a href="tel:{{ job.customer_phone }}" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 underline">
+                                        <i class="fa-solid fa-phone mr-1"></i>{{ job.customer_phone }}
+                                    </a>
+                                {% endif %}
+                            </div>
+                            <p class="text-sm text-slate-700 dark:text-slate-200">
+                                {{ job.problem_description or job.incident_type }}
+                            </p>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">
+                                <span data-sw="Eneo la Mteja" data-en="Customer Location">Eneo la Mteja</span>:
+                                <strong>{{ job.latitude }}, {{ job.longitude }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
+                            <button type="button" onclick="openCustomerComm({{ job.incident_id }}, '{{ (job.customer_name or 'Mteja') | replace("'", "\\'") }}', '{{ job.customer_phone or '' }}')"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition">
+                                <i class="fa-solid fa-comment-dots mr-1"></i>
+                                <span data-sw="Chat / Simu" data-en="Chat / Call">Chat / Simu</span>
+                            </button>
+                            {% if job.status == 'ACCEPTED' %}
+                            <button type="button" onclick="respondJob({{ job.incident_id }}, 'START')"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
+                                <span data-sw="Anza Kazi" data-en="Start Job">Anza Kazi</span>
+                            </button>
+                            {% endif %}
+                            <button type="button" onclick="respondJob({{ job.incident_id }}, 'COMPLETE')"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
+                                <span data-sw="Kamilisha Kazi" data-en="Complete Job">Kamilisha Kazi</span>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-slate-500 dark:text-slate-400 text-center py-8"
+                       data-sw="Hakuna kazi zinazoendelea kwa sasa."
+                       data-en="No active jobs at the moment.">
+                        Hakuna kazi zinazoendelea kwa sasa.
+                    </p>
+                {% endif %}
+            </div>
+
+            <!-- TAB 3: MESSAGES & CALLS (WITH CUSTOMER) -->
+            <div id="tab-content-comm" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- ORODHA YA WATEJA WA MAOMBI / KAZI -->
+                    <div class="lg:col-span-4 space-y-2.5">
+                        <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 px-1"
+                            data-sw="Wateja Waliounganishwa" data-en="Connected Customers">
+                            Wateja Waliounganishwa
+                        </h3>
+
+                        {% set all_jobs = (active_jobs or []) + (incoming_requests or []) %}
+                        {% if all_jobs %}
+                            {% for item in all_jobs %}
+                            <button type="button"
+                                    onclick="openCustomerComm({{ item.incident_id }}, '{{ (item.customer_name or 'Mteja') | replace("'", "\\'") }}', '{{ item.customer_phone or '' }}')"
+                                    class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/70 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-sm font-bold truncate">{{ item.customer_name or 'Mteja' }}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+                                        INC-{{ item.incident_id }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    {{ item.customer_phone or '-' }}
+                                </p>
+                            </button>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                                <span data-sw="Chagua ombi au weka namba ya room kuchat na mteja."
+                                      data-en="Select a request or room to chat with a customer.">
+                                    Chagua ombi au weka namba ya room kuchat na mteja.
+                                </span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- ENEO LA CHAT & CALL NA MTEJA -->
+                    <div class="lg:col-span-8 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col h-[520px] bg-slate-50 dark:bg-slate-950/60">
+                        <div class="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-blue-600/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <div>
+                                    <h3 id="comm-customer-name" class="text-sm font-bold">Mteja</h3>
+                                    <a id="comm-customer-phone-link" href="#" class="text-xs font-bold text-emerald-600 dark:text-emerald-400"></a>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="openGarageCallScreen('audio')" title="Voice Call"
+                                        class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white flex items-center justify-center transition">
+                                    <i class="fa-solid fa-phone text-xs"></i>
+                                </button>
+                                <button type="button" onclick="openGarageCallScreen('video')" title="Video Call"
+                                        class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white flex items-center justify-center transition">
+                                    <i class="fa-solid fa-video text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="garage-messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-xs sm:text-sm"></div>
+
+                        <div id="garage-attachment-bar" class="hidden px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 text-xs">
+                            <span id="garage-attachment-label" class="truncate font-semibold text-blue-600 dark:text-blue-400"></span>
+                            <button type="button" onclick="clearGarageAttachment()" class="text-red-500 font-bold">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <input type="file" id="garage-photo-input" accept="image/*" class="hidden" onchange="handleGarageAttachment(event, 'image')">
+                        <input type="file" id="garage-video-input" accept="video/*" class="hidden" onchange="handleGarageAttachment(event, 'video')">
+                        <input type="file" id="garage-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleGarageAttachment(event, 'document')">
+
+                        <form onsubmit="sendGarageChatMessage(event)" class="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5 sm:gap-2">
+                            <button type="button" onclick="document.getElementById('garage-photo-input').click()" title="Photo"
+                                    class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                <i class="fa-regular fa-image text-xs"></i>
+                            </button>
+                            <button type="button" onclick="document.getElementById('garage-video-input').click()" title="Video"
+                                    class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-video text-xs"></i>
+                            </button>
+                            <button type="button" onclick="document.getElementById('garage-doc-input').click()" title="Document"
+                                    class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-paperclip text-xs"></i>
+                            </button>
+
+                            <div class="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-3.5 py-2">
+                                <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
+                                <input type="text" id="garage-chat-input"
+                                       placeholder="Message..."
+                                       class="w-full bg-transparent text-xs sm:text-sm focus:outline-none">
+                            </div>
+
+                            <button type="submit" aria-label="Send"
+                                    class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-arrow-up text-xs"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: HISTORY & SLA + DYNAMIC CHARTS -->
+            <div id="tab-content-history" class="tab-content hidden space-y-6">
+                <div class="flex flex-wrap justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3 gap-3">
+                    <h2 class="text-lg font-bold"
+                        data-sw="Utendaji, SLA & Historia ya Kazi" data-en="Performance, SLA & Job History">
+                        Utendaji, SLA & Historia ya Kazi
+                    </h2>
+                    <button type="button" onclick="downloadHistoryCSV()"
+                            class="bg-blue-700 hover:bg-blue-800 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition">
+                        <i class="fa-solid fa-download mr-1"></i>
+                        <span data-sw="Pakua CSV" data-en="Download CSV">Pakua CSV</span>
+                    </button>
+                </div>
+
+                <!-- Graphs (Dynamic Theme Colors) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
+                        <h3 class="text-sm font-bold mb-3"
+                            data-sw="Mgawanyo wa Muda wa Kufika (ATA Bands)" data-en="Actual Time of Arrival (ATA Bands)">
+                            Mgawanyo wa Muda wa Kufika (ATA Bands)
+                        </h3>
+                        <div class="h-60">
+                            <canvas id="ataChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
+                        <h3 class="text-sm font-bold mb-3"
+                            data-sw="Mwenendo wa Kazi Zilizokamilika (SLA Trend)" data-en="Completed Jobs Trend (SLA)">
+                            Mwenendo wa Kazi Zilizokamilika (SLA Trend)
+                        </h3>
+                        <div class="h-60">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Completed Jobs Table -->
+                {% if completed_jobs %}
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table id="history-table" class="min-w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+                                <th class="py-3 px-4">ID</th>
+                                <th class="py-3 px-4" data-sw="Mteja" data-en="Customer">Mteja</th>
+                                <th class="py-3 px-4" data-sw="Aina ya Tatizo" data-en="Incident Type">Aina ya Tatizo</th>
+                                <th class="py-3 px-4">Towing</th>
+                                <th class="py-3 px-4" data-sw="Hali" data-en="Status">Hali</th>
+                                <th class="py-3 px-4">GPS</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                            {% for done in completed_jobs %}
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                <td class="py-3 px-4 font-bold">INC-{{ done.incident_id }}</td>
+                                <td class="py-3 px-4">{{ done.customer_name or '-' }}</td>
+                                <td class="py-3 px-4">{{ done.incident_type }}</td>
+                                <td class="py-3 px-4">
+                                    {% if done.requires_towing %}
+                                        <span data-sw="Ndiyo" data-en="Yes">Ndiyo</span>
+                                    {% else %}
+                                        <span data-sw="Hapana" data-en="No">Hapana</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-4">
+                                    <span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs px-2 py-1 rounded font-bold">
+                                        {{ done.status }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">{{ done.latitude }}, {{ done.longitude }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-slate-500 dark:text-slate-400 text-center py-6"
+                   data-sw="Bado hakuna kazi zilizokamilika kwenye historia yako."
+                   data-en="No completed jobs in your history yet.">
+                    Bado hakuna kazi zilizokamilika kwenye historia yako.
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- TAB 5: PROFILE & LIVE GPS -->
+            <div id="tab-content-profile" class="tab-content hidden space-y-4">
+                <h2 class="text-lg font-bold border-b border-slate-200 dark:border-slate-800 pb-3 mb-4"
+                    data-sw="Taarifa za Gereji & Live GPS" data-en="Garage Profile & Live GPS">
+                    Taarifa za Gereji & Live GPS
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div class="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                           data-sw="Jina la Gereji" data-en="Garage Name">Jina la Gereji</p>
+                        <p class="font-bold mt-1">{{ garage.garage_name }}</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase">Garage ID</p>
+                        <p class="font-bold text-blue-600 dark:text-blue-400 mt-1">{{ garage.garage_id }}</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                           data-sw="Eneo / Simu / Email" data-en="Location / Phone / Email">Eneo / Simu / Email</p>
+                        <p class="font-semibold mt-1">{{ garage.location }} | {{ garage.phone }} | {{ garage.email }}</p>
+                    </div>
+                    <div class="p-4 bg-blue-50 dark:bg-slate-800 rounded-xl border border-blue-200 dark:border-blue-800/70 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-blue-800 dark:text-blue-300 text-xs font-bold uppercase">Live GPS</p>
+                            <p id="gps-coords-text" class="font-bold mt-1"
+                               data-sw="Inatafuta GPS..." data-en="Locating GPS...">Inatafuta GPS...</p>
+                        </div>
+                        <button type="button" onclick="syncLiveGarageLocation()"
+                                class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">
+                            <span data-sw="Sasisha GPS" data-en="Refresh GPS">Sasisha GPS</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- CALL / VIDEO CALL OVERLAY NA MTEJA -->
+    <div id="garage-call-overlay" class="hidden fixed inset-0 z-50 bg-black/95 text-white flex flex-col justify-between p-5 sm:p-8">
+        <div class="flex items-center justify-between">
+            <span id="garage-call-badge" class="text-xs font-bold uppercase tracking-wider text-slate-400"></span>
+            <button type="button" onclick="closeGarageCallScreen()"
+                    class="text-xs font-bold text-slate-300 hover:text-white bg-zinc-900 border border-zinc-800 px-3.5 py-1.5 rounded-full">
+                <span data-sw="Rudi" data-en="Back">Rudi</span>
+            </button>
+        </div>
+
+        <div class="my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center max-w-5xl w-full mx-auto">
+            <div id="garage-video-panel" class="hidden lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden h-72 sm:h-96 relative flex items-center justify-center">
+                <video id="garage-local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
+                <div id="garage-cam-off" class="text-center space-y-2 text-zinc-400">
+                    <i class="fa-solid fa-video-slash text-2xl"></i>
+                    <p class="text-xs font-medium" data-sw="Kamera imezimwa" data-en="Camera off">Kamera imezimwa</p>
+                </div>
+            </div>
+
+            <div id="garage-caller-card" class="lg:col-span-12 max-w-md w-full mx-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
+                <div class="w-20 h-20 mx-auto rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center text-2xl font-black">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div>
+                    <h3 id="garage-call-target" class="text-xl font-black text-white">Mteja</h3>
+                    <p id="garage-call-status" class="text-xs text-zinc-400 mt-1"
+                       data-sw="Uko tayari kuongea na mteja?" data-en="Ready to call customer?">
+                        Uko tayari kuongea na mteja?
+                    </p>
+                </div>
+                <button type="button" id="garage-start-call-btn" onclick="beginGarageCall()"
+                        class="bg-[#007AFF] hover:bg-blue-500 text-white font-extrabold px-6 py-2.5 rounded-xl text-sm transition"
+                        data-sw="Anza Simu" data-en="Start call">
+                    Anza Simu
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-4 pb-2">
+            <button type="button" onclick="toggleGarageCam()" title="Camera"
+                    class="w-12 h-12 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-video text-sm"></i>
+            </button>
+            <button type="button" onclick="toggleGarageMic()" title="Mic"
+                    class="w-12 h-12 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-microphone text-sm"></i>
+            </button>
+            <button type="button" onclick="endGarageCall()" title="End call"
+                    class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-phone-slash text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let ataChartInstance = null;
+        let trendChartInstance = null;
+        let activeRoomId = "{{ (active_jobs[0].incident_id if active_jobs else (incoming_requests[0].incident_id if incoming_requests else 'general')) }}";
+        let activeCustomerName = "{{ ((active_jobs[0].customer_name if active_jobs else (incoming_requests[0].customer_name if incoming_requests else 'Mteja')) or 'Mteja') | replace("'", "\\'") }}";
+        let activeCustomerPhone = "{{ ((active_jobs[0].customer_phone if active_jobs else (incoming_requests[0].customer_phone if incoming_requests else '')) or '') }}";
+        let garageWs = null;
+        let garageAttachment = null;
+        let lastGarageMsgDay = null;
+        let garageCallStream = null;
+        let garageCallMode = 'audio';
+
+        function isDarkMode() {
+            return document.documentElement.classList.contains("dark");
+        }
+
+        function applyTheme(dark) {
+            const root = document.getElementById("html-root");
+            const icon = document.getElementById("theme-icon");
+            const label = document.getElementById("theme-label");
+
+            if (dark) {
+                root.classList.add("dark");
+                icon.className = "fa-solid fa-sun";
+                label.setAttribute("data-sw", "Light Mode");
+                label.setAttribute("data-en", "Light Mode");
+                label.innerText = "Light Mode";
+            } else {
+                root.classList.remove("dark");
+                icon.className = "fa-solid fa-moon";
+                label.setAttribute("data-sw", "Dark Mode");
+                label.setAttribute("data-en", "Dark Mode");
+                label.innerText = "Dark Mode";
+            }
+            localStorage.setItem("okoarepair_theme", dark ? "dark" : "light");
+            renderOrUpdateCharts();
+        }
+
+        function toggleTheme() {
+            applyTheme(!isDarkMode());
+        }
+
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("page-title").innerText =
+                lang === "sw" ? "OkoaRepair — Portal ya Gereji" : "OkoaRepair — Garage Portal";
+
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+
+            localStorage.setItem("okoarepair_lang", lang);
+            renderOrUpdateCharts();
+        }
+
+        function renderOrUpdateCharts() {
+            const dark = isDarkMode();
+            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            const textColor = dark ? "#E2E8F0" : "#1E293B";
+            const gridColor = dark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)";
+            const completedCount = {{ completed_jobs | length }};
+            const activeCount = {{ active_jobs | length }};
+            const pendingCount = {{ incoming_requests | length }};
+
+            const ataCtx = document.getElementById("ataChart");
+            const trendCtx = document.getElementById("trendChart");
+            if (!ataCtx || !trendCtx) return;
+
+            if (ataChartInstance) ataChartInstance.destroy();
+            if (trendChartInstance) trendChartInstance.destroy();
+
+            ataChartInstance = new Chart(ataCtx, {
+                type: "doughnut",
+                data: {
+                    labels: ["< 30 min", "30–45 min", "45–60 min", "60+ min"],
+                    datasets: [{
+                        data: [
+                            Math.max(1, completedCount),
+                            Math.max(1, activeCount),
+                            pendingCount,
+                            1
+                        ],
+                        backgroundColor: ["#10B981", "#3B82F6", "#F59E0B", "#8B5CF6"],
+                        borderColor: dark ? "#0F172A" : "#FFFFFF",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "right",
+                            labels: { color: textColor, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+
+            trendChartInstance = new Chart(trendCtx, {
+                type: "line",
+                data: {
+                    labels: lang === "sw"
+                        ? ["Mpya", "Inaendelea", "Imekamilika"]
+                        : ["Pending", "Active", "Completed"],
+                    datasets: [{
+                        label: lang === "sw" ? "Idadi ya Kazi" : "Job Count",
+                        data: [pendingCount, activeCount, completedCount],
+                        borderColor: dark ? "#38BDF8" : "#1D4ED8",
+                        backgroundColor: dark ? "rgba(56, 189, 248, 0.2)" : "rgba(29, 78, 216, 0.15)",
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor } }
+                    },
+                    scales: {
+                        x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: textColor, precision: 0 },
+                            grid: { color: gridColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white";
+            });
+
+            const content = document.getElementById("tab-content-" + tabName);
+            const activeBtn = document.getElementById("tab-btn-" + tabName);
+            if (content) content.classList.remove("hidden");
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800";
+            }
+            if (tabName === "history") {
+                renderOrUpdateCharts();
+            }
+        }
+
+        function formatGarageDayLabel(dateObj) {
+            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const msgDay = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const diffDays = Math.round((today - msgDay) / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return lang === "sw" ? "Leo" : "Today";
+            if (diffDays === 1) return lang === "sw" ? "Jana" : "Yesterday";
+            if (diffDays > 1 && diffDays < 7) {
+                return dateObj.toLocaleDateString(lang === "sw" ? "sw-TZ" : "en-US", { weekday: "long" });
+            }
+            return dateObj.toLocaleDateString(lang === "sw" ? "sw-TZ" : "en-US", {
+                day: "numeric", month: "short", year: "numeric"
+            });
+        }
+
+        function openCustomerComm(roomId, customerName, customerPhone) {
+            activeRoomId = String(roomId || "general");
+            activeCustomerName = customerName || "Mteja";
+            activeCustomerPhone = customerPhone || "";
+
+            document.getElementById("comm-customer-name").innerText = activeCustomerName;
+            const phoneLink = document.getElementById("comm-customer-phone-link");
+            phoneLink.innerText = activeCustomerPhone || "";
+            phoneLink.href = activeCustomerPhone ? `tel:${activeCustomerPhone}` : "#";
+
+            document.getElementById("garage-messages-area").innerHTML = "";
+            lastGarageMsgDay = null;
+            connectGarageSocket();
+            switchTab("comm");
+        }
+
+        function connectGarageSocket() {
+            const proto = location.protocol === "https:" ? "wss" : "ws";
+            if (garageWs) garageWs.close();
+            garageWs = new WebSocket(`${proto}://${location.host}/ws/connect/${activeRoomId}`);
+            garageWs.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === "chat") {
+                    appendGarageBubble({
+                        text: payload.text || "",
+                        attachment: payload.attachment || null,
+                        mine: false,
+                        timestamp: payload.timestamp || new Date().toISOString()
+                    });
+                }
+            };
+        }
+
+        function handleGarageAttachment(event, kind) {
+            const file = event.target.files[0];
+            if (!file) return;
+            garageAttachment = {
+                kind,
+                file,
+                name: file.name,
+                url: URL.createObjectURL(file)
+            };
+            document.getElementById("garage-attachment-label").innerText = `${kind.toUpperCase()}: ${file.name}`;
+            document.getElementById("garage-attachment-bar").classList.remove("hidden");
+        }
+
+        function clearGarageAttachment() {
+            garageAttachment = null;
+            document.getElementById("garage-photo-input").value = "";
+            document.getElementById("garage-video-input").value = "";
+            document.getElementById("garage-doc-input").value = "";
+            document.getElementById("garage-attachment-bar").classList.add("hidden");
+            document.getElementById("garage-attachment-label").innerText = "";
+        }
+
+        function appendGarageBubble({ text = "", attachment = null, mine = true, timestamp = null }) {
+            const area = document.getElementById("garage-messages-area");
+            const dt = timestamp ? new Date(timestamp) : new Date();
+            const dayKey = dt.toDateString();
+
+            if (lastGarageMsgDay !== dayKey) {
+                lastGarageMsgDay = dayKey;
+                const divider = document.createElement("div");
+                divider.className = "flex items-center gap-3 my-2";
+                divider.innerHTML = `
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+                    <span class="text-[11px] font-semibold text-slate-400 px-2">${formatGarageDayLabel(dt)}</span>
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+                `;
+                area.appendChild(divider);
+            }
+
+            const wrapper = document.createElement("div");
+            wrapper.className = mine ? "flex flex-col items-end" : "flex flex-col items-start";
+
+            const bubble = document.createElement("div");
+            bubble.className = mine
+                ? "w-fit max-w-[75%] bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 space-y-1.5 break-words"
+                : "w-fit max-w-[75%] bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-2xl rounded-bl-sm px-3.5 py-2 space-y-1.5 break-words";
+
+            if (attachment) {
+                if (attachment.kind === "image") {
+                    const img = document.createElement("img");
+                    img.src = attachment.url;
+                    img.className = "max-h-44 rounded-xl object-cover";
+                    bubble.appendChild(img);
+                } else if (attachment.kind === "video") {
+                    const vid = document.createElement("video");
+                    vid.src = attachment.url;
+                    vid.controls = true;
+                    vid.className = "max-h-44 rounded-xl bg-black";
+                    bubble.appendChild(vid);
+                } else {
+                    const link = document.createElement("a");
+                    link.href = attachment.url;
+                    link.download = attachment.name || "document";
+                    link.className = "flex items-center gap-2 text-xs underline font-semibold py-1";
+                    link.innerHTML = `<i class="fa-solid fa-file-lines"></i><span>${attachment.name || "Document"}</span>`;
+                    bubble.appendChild(link);
+                }
+            }
+
+            if (text) {
+                const p = document.createElement("p");
+                p.innerText = text;
+                bubble.appendChild(p);
+            }
+
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "text-[10px] text-slate-400 mt-1 px-1";
+            timeSpan.innerText = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+            wrapper.appendChild(bubble);
+            wrapper.appendChild(timeSpan);
+            area.appendChild(wrapper);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendGarageChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById("garage-chat-input");
+            const text = input.value.trim();
+            if (!text && !garageAttachment) return;
+
+            const att = garageAttachment ? { ...garageAttachment } : null;
+            const nowIso = new Date().toISOString();
+
+            appendGarageBubble({ text, attachment: att, mine: true, timestamp: nowIso });
+
+            if (garageWs && garageWs.readyState === WebSocket.OPEN) {
+                garageWs.send(JSON.stringify({
+                    type: "chat",
+                    text,
+                    attachment_name: att ? att.name : null,
+                    attachment_kind: att ? att.kind : null,
+                    timestamp: nowIso
+                }));
+            }
+
+            input.value = "";
+            clearGarageAttachment();
+        }
+
+        function openGarageCallScreen(mode) {
+            garageCallMode = mode;
+            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            document.getElementById("garage-call-target").innerText = activeCustomerName || "Mteja";
+            document.getElementById("garage-call-badge").innerText = mode === "video" ? "VIDEO CALL" : "VOICE CALL";
+            document.getElementById("garage-call-status").innerText = lang === "sw"
+                ? "Uko tayari kuongea na mteja?"
+                : "Ready to call customer?";
+            document.getElementById("garage-start-call-btn").classList.remove("hidden");
+
+            const videoPanel = document.getElementById("garage-video-panel");
+            const callerCard = document.getElementById("garage-caller-card");
+            if (mode === "video") {
+                videoPanel.classList.remove("hidden");
+                callerCard.className = "lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-7 text-center space-y-4 shadow-2xl";
+            } else {
+                videoPanel.classList.add("hidden");
+                callerCard.className = "lg:col-span-12 max-w-md w-full mx-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-7 text-center space-y-4 shadow-2xl";
+            }
+
+            document.getElementById("garage-call-overlay").classList.remove("hidden");
+        }
+
+        function closeGarageCallScreen() {
+            endGarageCall();
+            document.getElementById("garage-call-overlay").classList.add("hidden");
+        }
+
+        async function beginGarageCall() {
+            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            document.getElementById("garage-start-call-btn").classList.add("hidden");
+            document.getElementById("garage-call-status").innerText = lang === "sw" ? "Inapiga simu..." : "Calling...";
+            garageCallStream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+                video: garageCallMode === "video"
+            });
+            if (garageCallMode === "video") {
+                document.getElementById("garage-local-video").srcObject = garageCallStream;
+                document.getElementById("garage-cam-off").classList.add("hidden");
+            }
+        }
+
+        function toggleGarageCam() {
+            if (!garageCallStream) return;
+            garageCallStream.getVideoTracks().forEach(t => {
+                t.enabled = !t.enabled;
+                document.getElementById("garage-cam-off").classList.toggle("hidden", t.enabled);
+            });
+        }
+
+        function toggleGarageMic() {
+            if (!garageCallStream) return;
+            garageCallStream.getAudioTracks().forEach(t => { t.enabled = !t.enabled; });
+        }
+
+        function endGarageCall() {
+            if (garageCallStream) {
+                garageCallStream.getTracks().forEach(t => t.stop());
+                garageCallStream = null;
+            }
+            document.getElementById("garage-local-video").srcObject = null;
+            document.getElementById("garage-cam-off").classList.remove("hidden");
+            document.getElementById("garage-start-call-btn").classList.remove("hidden");
+        }
+
+        function playAlarm() {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+            setTimeout(() => { oscillator.stop(); }, 1000);
+        }
+
+        function syncLiveGarageLocation() {
+            const gpsText = document.getElementById("gps-coords-text");
+            if (!navigator.geolocation) {
+                if (gpsText) gpsText.innerText = "GPS not supported";
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    if (gpsText) gpsText.innerText = `Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)} (Live)`;
+                    try {
+                        await fetch("/garage/update-location", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ latitude: lat, longitude: lng })
+                        });
+                    } catch (e) {}
+                },
+                () => {
+                    if (gpsText) gpsText.innerText = "Enable browser location";
+                },
+                { enableHighAccuracy: true }
+            );
+        }
+
+        async function respondJob(incidentId, action) {
+            if (action === "REJECT" && !confirm("Confirm reject?")) return;
+            const res = await fetch(`/garage/requests/${incidentId}/respond`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert(data.detail || "Error");
+            }
+        }
+
+        function toggleStatus() {
+            const btn = document.getElementById("status-btn");
+            const statusText = document.getElementById("garage-status-text");
+            const statusLabel = document.getElementById("garage-status-label");
+            const statusDot = document.getElementById("garage-status-dot");
+
+            if (btn.innerText.includes("Offline")) {
+                statusText.innerText = "Offline";
+                statusLabel.className = "text-lg font-bold text-red-600 dark:text-red-400 flex items-center mt-1";
+                statusDot.className = "h-3 w-3 bg-red-500 rounded-full inline-block mr-2";
+                btn.innerText = "Online";
+                btn.className = "bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition";
+            } else {
+                statusText.innerText = "Online";
+                statusLabel.className = "text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center mt-1";
+                statusDot.className = "h-3 w-3 bg-emerald-500 rounded-full inline-block mr-2 animate-pulse";
+                btn.innerText = "Offline";
+                btn.className = "bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition";
+            }
+        }
+
+        function downloadHistoryCSV() {
+            const table = document.getElementById("history-table");
+            if (!table) return;
+            const rows = Array.from(table.querySelectorAll("tr"));
+            const csv = rows.map(row =>
+                Array.from(row.querySelectorAll("th, td"))
+                    .map(cell => `"${cell.innerText.trim().replace(/"/g, '""')}"`)
+                    .join(",")
+            ).join("\n");
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "garage_sla_history.csv";
+            link.click();
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const savedTheme = localStorage.getItem("okoarepair_theme") || "dark";
+            applyTheme(savedTheme === "dark");
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+            syncLiveGarageLocation();
+            document.getElementById("comm-customer-name").innerText = activeCustomerName;
+            const phoneLink = document.getElementById("comm-customer-phone-link");
+            phoneLink.innerText = activeCustomerPhone || "";
+            phoneLink.href = activeCustomerPhone ? `tel:${activeCustomerPhone}` : "#";
+            connectGarageSocket();
+            {% if incoming_requests %}
+                playAlarm();
+            {% endif %}
+        });
+    </script>
+</body>
+</html>

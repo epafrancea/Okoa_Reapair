@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OkoaRepair — Roadside & Garage Services</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        html { scroll-behavior: smooth; }
+        .services-hero {
+            background:
+                linear-gradient(115deg, rgba(2, 6, 23, 0.90) 0%, rgba(15, 23, 42, 0.76) 55%, rgba(30, 58, 138, 0.55) 100%),
+                url('/static/poster5.jfif') center center / cover no-repeat;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased">
+
+    <header class="bg-slate-950 text-white sticky top-0 z-50 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+            <a href="/customer/home" class="flex items-center space-x-3 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-lg font-black text-white">
+                    OR
+                </div>
+                <div>
+                    <span class="text-lg sm:text-xl font-black tracking-wider block leading-none">
+                        OKOA<span class="text-amber-400">REPAIR</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400 font-semibold tracking-widest uppercase block mt-1">
+                        Roadside Rescue & Garage Network
+                    </span>
+                </div>
+            </a>
+
+            <nav class="hidden lg:flex items-center space-x-7 text-sm font-semibold text-slate-200">
+                <a href="/customer/home" class="hover:text-blue-400 transition">Home</a>
+                <a href="/customer/services" class="text-amber-400 font-bold">Services</a>
+                <a href="/customer/home#roadmap" class="hover:text-blue-400 transition">Roadmap</a>
+                <a href="/customer/about" class="hover:text-blue-400 transition">About Us</a>
+                <a href="/insurer/register" class="hover:text-blue-400 transition">Insurers</a>
+                <a href="/garage/register" class="hover:text-blue-400 transition">Garages</a>
+            </nav>
+
+            <a href="/customer/report-form"
+               class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                <i class="fa-solid fa-phone-volume animate-bounce text-amber-300"></i>
+                <span>Report Incident</span>
+            </a>
+        </div>
+    </header>
+
+    <section class="services-hero text-white py-24 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
+        <div class="max-w-4xl mx-auto text-center space-y-5">
+            <span class="bg-blue-500/20 text-blue-200 border border-blue-400/30 text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-widest inline-block">
+                Service Categories
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+                Roadside Assistance, Recovery, and Garage Support
+            </h1>
+            <p class="text-slate-200 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+                Submit your location, vehicle details, and photos or video so nearby garages and insurers can respond with full context.
+            </p>
+        </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-12">
+        <div class="grid lg:grid-cols-2 gap-8">
+            <article class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                <img src="/static/poster1.jfif" alt="Tire assistance" class="w-full h-64 object-cover">
+                <div class="p-7 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+                        Tire Assistance
+                    </span>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Flat Tire & Wheel Support</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Request roadside help when a tire goes flat or gets damaged on your route, with your exact GPS pin shared for faster arrival.
+                    </p>
+                </div>
+            </article>
+
+            <article class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                <img src="/static/poster2.jfif" alt="Battery and engine help" class="w-full h-64 object-cover">
+                <div class="p-7 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
+                        Battery & Engine
+                    </span>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Starting Trouble & Electrical Checks</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Share your issue description and a quick photo or video when a battery fails or the vehicle stalls so responders come prepared.
+                    </p>
+                </div>
+            </article>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <article class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                <img src="/static/poster3.jfif" alt="Towing and recovery" class="w-full h-64 object-cover">
+                <div class="p-7 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-800 bg-blue-100 px-3 py-1 rounded-full">
+                        Towing & Recovery
+                    </span>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Safe Transport to a Workshop</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Coordinate vehicle towing after an accident or mechanical fault that prevents safe driving, complete with location and incident notes.
+                    </p>
+                </div>
+            </article>
+
+            <article class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                <img src="/static/poster4.jfif" alt="Garage and insurer coordination" class="w-full h-64 object-cover">
+                <div class="p-7 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-800 bg-indigo-100 px-3 py-1 rounded-full">
+                        Claims & Workshop Records
+                    </span>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Policy, Plate & Media Evidence</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Attach policy details, vehicle registration plate, and photos or video so garages and insurers work from a single clear record.
+                    </p>
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <footer class="bg-slate-950 text-slate-400 py-8 px-4 border-t border-slate-800 text-center text-xs">
+        &copy; 2026 OkoaRepair. All rights reserved.
+    </footer>
+</body>
+</html>

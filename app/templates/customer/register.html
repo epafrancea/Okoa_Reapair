@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Jisajili Akaunti Mpya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .auth-bg {
+            position: relative;
+            background-color: #091224;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .auth-bg::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: url('/static/poster8.jfif') center center / cover no-repeat;
+            opacity: 0.34;
+            z-index: 0;
+        }
+        .auth-backdrop {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.55) 0%, rgba(2, 6, 23, 0.86) 100%);
+        }
+    </style>
+</head>
+<body class="auth-bg text-slate-100 font-sans antialiased">
+    <div class="auth-backdrop flex flex-col justify-between px-4 py-6">
+
+        <header class="max-w-5xl w-full mx-auto flex items-center justify-between">
+            <a href="/customer/home" class="flex items-center space-x-2.5">
+                <span class="text-xl bg-blue-600 p-2 rounded-xl shadow">🛡️</span>
+                <span class="font-black text-base sm:text-lg tracking-wider text-white">
+                    OKOA<span class="text-blue-500">REPAIR</span>
+                </span>
+            </a>
+
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-full p-1 flex items-center">
+                <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                <button type="button" onclick="setLanguage('en')" id="lang-en"
+                        class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+            </div>
+        </header>
+
+        <main class="my-auto py-6 flex items-center justify-center">
+            <div class="w-full max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
+
+                <div class="text-center space-y-1">
+                    <h1 class="text-2xl font-black text-white"
+                        data-sw="Fungua Akaunti Mpya" data-en="Create New Account">
+                        Fungua Akaunti Mpya
+                    </h1>
+                    <p class="text-xs text-slate-400"
+                       data-sw="Jisajili ili uweze kuomba msaada wa haraka ukiwa barabarani"
+                       data-en="Sign up to request fast roadside assistance whenever you need help">
+                        Jisajili ili uweze kuomba msaada wa haraka ukiwa barabarani
+                    </p>
+                </div>
+
+                {% if error %}
+                <div class="bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold px-4 py-3 rounded-xl">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <form action="/customer/register" method="POST" class="space-y-4">
+                    <input type="hidden" name="next_url" value="{{ next_url or '/customer/report-form' }}">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5"
+                               data-sw="Jina Kamili" data-en="Full Name">Jina Kamili</label>
+                        <input type="text" name="full_name" required placeholder="Juma Mohamed"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5"
+                               data-sw="Namba ya Simu" data-en="Phone Number">Namba ya Simu</label>
+                        <input type="tel" name="phone" required placeholder="0712345678"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5"
+                               data-sw="Barua Pepe (Email)" data-en="Email Address">Barua Pepe (Email)</label>
+                        <input type="email" name="email" required placeholder="juma@mfano.co.tz"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5"
+                               data-sw="Nenosiri" data-en="Password">Nenosiri</label>
+                        <input type="password" name="password" required minlength="6" placeholder="••••••••"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <button type="submit"
+                            class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl text-sm transition shadow-lg"
+                            data-sw="Kamilisha Usajili" data-en="Complete Sign Up">
+                        Kamilisha Usajili
+                    </button>
+
+                    <p class="text-center text-xs text-slate-400 pt-1">
+                        <span data-sw="Tayari una akaunti?" data-en="Already have an account?">Tayari una akaunti?</span>
+                        <a href="/customer/login?next={{ next_url or '/customer/report-form' }}"
+                           class="text-blue-400 hover:underline font-bold ml-1"
+                           data-sw="Ingia hapa" data-en="Log in here">Ingia hapa</a>
+                    </p>
+                </form>
+
+            </div>
+        </main>
+
+        <footer class="text-center text-xs text-slate-400">
+            &copy; 2026 OkoaRepair
+        </footer>
+    </div>
+
+    <script>
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+            localStorage.setItem("okoarepair_lang", lang);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+        });
+    </script>
+</body>
+</html>

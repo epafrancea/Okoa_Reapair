@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+jinja2
+python-multipart
+websockets
+httpx
+psycopg2-binary
+sqlalchemy
+python-dotenv

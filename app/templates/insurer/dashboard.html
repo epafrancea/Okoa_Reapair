@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Portal ya Bima</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+    <!-- Navbar -->
+    <nav class="bg-blue-950 text-white shadow-md border-b border-blue-900/60">
+        <div class="container mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-shield-halved text-2xl text-amber-400"></i>
+                <span class="text-lg sm:text-xl font-black tracking-wide">
+                    OkoaRepair <span class="text-amber-400" data-sw="Insurer Portal" data-en="Insurer Portal">Insurer Portal</span>
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Language Switcher -->
+                <div class="bg-slate-900/90 border border-slate-700 rounded-full p-1 flex items-center">
+                    <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                            class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en"
+                            class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+                </div>
+
+                <!-- Theme Switcher -->
+                <button type="button" onclick="toggleTheme()" id="theme-toggle-btn"
+                        class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                    <span id="theme-label" data-sw="Dark Mode" data-en="Dark Mode">Dark Mode</span>
+                </button>
+
+                <span class="bg-blue-900/80 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-blue-700/70">
+                    {{ insurer.company_name }} ({{ insurer.insurer_code }})
+                </span>
+
+                <a href="/auth/login"
+                   class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition"
+                   data-sw="Toka" data-en="Logout">
+                    Toka
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Jumla ya Matukio" data-en="Total Incidents">Jumla ya Matukio</p>
+                <h3 class="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">{{ total_count }}</h3>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Kazi Zinazoendelea" data-en="Active & Pending">Kazi Zinazoendelea</p>
+                <h3 class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">{{ active_count + pending_count }}</h3>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Zilizokamilika (SLA)" data-en="Completed (SLA)">Zilizokamilika (SLA)</p>
+                <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                    {{ completed_count }} <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">({{ sla_rate }}%)</span>
+                </h3>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
+                <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                   data-sw="Maombi ya Towing" data-en="Towing Requests">Maombi ya Towing</p>
+                <h3 class="text-2xl font-black text-purple-700 dark:text-purple-400 mt-1">{{ towing_count }}</h3>
+            </div>
+        </div>
+
+        <!-- Tabs Navigation -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-4 pt-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                <button type="button" onclick="switchTab('incidents')" id="tab-btn-incidents"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800">
+                    <i class="fa-solid fa-car-burst mr-1.5"></i>
+                    <span data-sw="Matukio & Madai" data-en="Incidents & Claims">Matukio & Madai</span> ({{ total_count }})
+                </button>
+
+                <button type="button" onclick="switchTab('analytics')" id="tab-btn-analytics"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                    <i class="fa-solid fa-chart-pie mr-1.5"></i>
+                    <span data-sw="Ripoti & SLA Analytics" data-en="SLA & Analytics">Ripoti & SLA Analytics</span>
+                </button>
+
+                <button type="button" onclick="switchTab('garages')" id="tab-btn-garages"
+                        class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                    <i class="fa-solid fa-warehouse mr-1.5"></i>
+                    <span data-sw="Gereji Kwenye Mtandao" data-en="Network Garages">Gereji Kwenye Mtandao</span> ({{ garages | length }})
+                </button>
+            </div>
+
+            <div class="p-6">
+                <!-- TAB 1: INCIDENTS & CLAIMS -->
+                <div id="tab-content-incidents" class="tab-content space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3 pb-2">
+                        <input type="text" id="claimSearch" onkeyup="filterClaimsTable()"
+                               placeholder="Tafuta Policy No, Plate No, au Gereji..."
+                               class="w-full sm:w-80 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500">
+
+                        <button type="button" onclick="downloadClaimsCSV()"
+                                class="bg-blue-700 hover:bg-blue-800 text-white text-xs px-4 py-2.5 rounded-lg font-bold transition">
+                            <i class="fa-solid fa-download mr-1"></i>
+                            <span data-sw="Pakua CSV" data-en="Download CSV">Pakua CSV</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <table id="claims-table" class="min-w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+                                    <th class="py-3 px-4">Incident</th>
+                                    <th class="py-3 px-4" data-sw="Namba ya Sera" data-en="Policy No.">Namba ya Sera</th>
+                                    <th class="py-3 px-4" data-sw="Namba ya Gari" data-en="Vehicle Plate">Namba ya Gari</th>
+                                    <th class="py-3 px-4" data-sw="Tatizo" data-en="Incident Type">Tatizo</th>
+                                    <th class="py-3 px-4" data-sw="Gereji" data-en="Garage">Gereji</th>
+                                    <th class="py-3 px-4" data-sw="Hali" data-en="Status">Hali</th>
+                                    <th class="py-3 px-4">GPS & Muda</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                                {% for item in incidents %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td class="py-3 px-4 font-bold">INC-{{ item.incident_id }}</td>
+                                    <td class="py-3 px-4 font-mono text-xs">{{ item.policy_number }}</td>
+                                    <td class="py-3 px-4 font-bold">{{ item.vehicle_plate }}</td>
+                                    <td class="py-3 px-4">
+                                        {{ item.incident_type }}
+                                        {% if item.requires_towing %}
+                                            <span class="ml-1 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-[11px] px-2 py-0.5 rounded font-bold">Towing</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-4">{{ item.garage_name }}</td>
+                                    <td class="py-3 px-4">
+                                        {% if item.status == 'COMPLETED' %}
+                                            <span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs px-2 py-1 rounded font-bold">{{ item.status }}</span>
+                                        {% elif item.status == 'IN_PROGRESS' or item.status == 'ACCEPTED' %}
+                                            <span class="bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs px-2 py-1 rounded font-bold">{{ item.status }}</span>
+                                        {% else %}
+                                            <span class="bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-xs px-2 py-1 rounded font-bold">{{ item.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
+                                        {{ item.latitude }}, {{ item.longitude }}<br>
+                                        <span>{{ item.created_at }}</span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="py-8 text-center text-slate-500 dark:text-slate-400"
+                                        data-sw="Hakuna matukio ya bima yaliyoripotiwa bado."
+                                        data-en="No insurance incidents reported yet.">
+                                        Hakuna matukio ya bima yaliyoripotiwa bado.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: SLA & ANALYTICS -->
+                <div id="tab-content-analytics" class="tab-content hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
+                            <h3 class="text-sm font-bold mb-3"
+                                data-sw="Mgawanyo wa Hali za Matukio" data-en="Incident Status Breakdown">
+                                Mgawanyo wa Hali za Matukio
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
+                            <h3 class="text-sm font-bold mb-3"
+                                data-sw="Towing vs Matengenezo ya Kawaida" data-en="Towing vs Standard Assistance">
+                                Towing vs Matengenezo ya Kawaida
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="towingChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: GARAGES -->
+                <div id="tab-content-garages" class="tab-content hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {% for g in garages %}
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-sm">{{ g.garage_name }}</span>
+                                <span class="text-xs font-mono bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 px-2 py-0.5 rounded">{{ g.garage_id }}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">
+                                <i class="fa-solid fa-location-dot mr-1 text-red-500"></i>{{ g.location }}
+                            </p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">
+                                <i class="fa-solid fa-phone mr-1 text-emerald-500"></i>{{ g.phone }}
+                            </p>
+                        </div>
+                        {% else %}
+                        <p class="text-slate-500 dark:text-slate-400 col-span-full text-center py-6"
+                           data-sw="Hakuna gereji zilizosajiliwa bado."
+                           data-en="No garages registered yet.">
+                            Hakuna gereji zilizosajiliwa bado.
+                        </p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let statusChartInstance = null;
+        let towingChartInstance = null;
+
+        function isDarkMode() {
+            return document.documentElement.classList.contains("dark");
+        }
+
+        function applyTheme(dark) {
+            const root = document.getElementById("html-root");
+            const icon = document.getElementById("theme-icon");
+            const label = document.getElementById("theme-label");
+
+            if (dark) {
+                root.classList.add("dark");
+                icon.className = "fa-solid fa-sun";
+                label.setAttribute("data-sw", "Light Mode");
+                label.setAttribute("data-en", "Light Mode");
+                label.innerText = "Light Mode";
+            } else {
+                root.classList.remove("dark");
+                icon.className = "fa-solid fa-moon";
+                label.setAttribute("data-sw", "Dark Mode");
+                label.setAttribute("data-en", "Dark Mode");
+                label.innerText = "Dark Mode";
+            }
+            localStorage.setItem("okoarepair_theme", dark ? "dark" : "light");
+            renderOrUpdateCharts();
+        }
+
+        function toggleTheme() {
+            applyTheme(!isDarkMode());
+        }
+
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("page-title").innerText =
+                lang === "sw" ? "OkoaRepair — Portal ya Bima" : "OkoaRepair — Insurer Portal";
+
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+
+            document.getElementById("claimSearch").placeholder = lang === "sw"
+                ? "Tafuta Policy No, Plate No, au Gereji..."
+                : "Search Policy No, Plate No, or Garage...";
+
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+
+            localStorage.setItem("okoarepair_lang", lang);
+            renderOrUpdateCharts();
+        }
+
+        function renderOrUpdateCharts() {
+            const dark = isDarkMode();
+            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            const textColor = dark ? "#E2E8F0" : "#1E293B";
+            const gridColor = dark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)";
+
+            const pendingVal = {{ pending_count }};
+            const activeVal = {{ active_count }};
+            const completedVal = {{ completed_count }};
+            const towingVal = {{ towing_count }};
+            const nonTowingVal = Math.max(0, {{ total_count }} - towingVal);
+
+            const statusCtx = document.getElementById("statusChart");
+            const towingCtx = document.getElementById("towingChart");
+            if (!statusCtx || !towingCtx) return;
+
+            if (statusChartInstance) statusChartInstance.destroy();
+            if (towingChartInstance) towingChartInstance.destroy();
+
+            statusChartInstance = new Chart(statusCtx, {
+                type: "doughnut",
+                data: {
+                    labels: lang === "sw"
+                        ? ["Pending", "Active", "Completed"]
+                        : ["Pending", "Active", "Completed"],
+                    datasets: [{
+                        data: [pendingVal, activeVal, completedVal],
+                        backgroundColor: ["#3B82F6", "#F59E0B", "#10B981"],
+                        borderColor: dark ? "#0F172A" : "#FFFFFF",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "right",
+                            labels: { color: textColor, font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+
+            towingChartInstance = new Chart(towingCtx, {
+                type: "bar",
+                data: {
+                    labels: lang === "sw"
+                        ? ["Towing", "Matengenezo"]
+                        : ["Towing", "Standard"],
+                    datasets: [{
+                        label: lang === "sw" ? "Idadi ya Matukio" : "Incidents",
+                        data: [towingVal, nonTowingVal],
+                        backgroundColor: dark ? ["#A855F7", "#38BDF8"] : ["#7E22CE", "#1D4ED8"],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor } }
+                    },
+                    scales: {
+                        x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: textColor, precision: 0 },
+                            grid: { color: gridColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+            document.querySelectorAll(".tab-btn").forEach(btn => {
+                btn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white";
+            });
+
+            const content = document.getElementById("tab-content-" + tabName);
+            const activeBtn = document.getElementById("tab-btn-" + tabName);
+            if (content) content.classList.remove("hidden");
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800";
+            }
+            if (tabName === "analytics") {
+                renderOrUpdateCharts();
+            }
+        }
+
+        function filterClaimsTable() {
+            const q = document.getElementById("claimSearch").value.toLowerCase();
+            const rows = document.querySelectorAll("#claims-table tbody tr");
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(q) ? "" : "none";
+            });
+        }
+
+        function downloadClaimsCSV() {
+            const table = document.getElementById("claims-table");
+            if (!table) return;
+            const rows = Array.from(table.querySelectorAll("tr"));
+            const csv = rows.map(row =>
+                Array.from(row.querySelectorAll("th, td"))
+                    .map(cell => `"${cell.innerText.trim().replace(/"/g, '""')}"`)
+                    .join(",")
+            ).join("\n");
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "insurer_claims_report.csv";
+            link.click();
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const savedTheme = localStorage.getItem("okoarepair_theme") || "dark";
+            applyTheme(savedTheme === "dark");
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+        });
+    </script>
+</body>
+</html>

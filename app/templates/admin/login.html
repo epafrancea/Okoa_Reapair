@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Admin Command Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex items-center justify-center p-4 transition-colors duration-200">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-7 space-y-6">
+        <div class="flex justify-between items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                <i class="fa-solid fa-crown mr-1"></i> Super Admin
+            </span>
+
+            <div class="flex items-center gap-2">
+                <div class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-full p-0.5 flex items-center">
+                    <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                            class="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en"
+                            class="px-2.5 py-1 text-xs font-bold rounded-full text-slate-600 dark:text-slate-300 transition">EN</button>
+                </div>
+
+                <button type="button" onclick="toggleTheme()"
+                        class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                    <i id="theme-icon" class="fa-solid fa-sun text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="text-center space-y-1.5">
+            <h1 class="text-2xl font-black">OkoaRepair <span class="text-blue-600 dark:text-blue-400">Command Center</span></h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400"
+               data-sw="Ingia kwa credentials zako maalum kusimamia mfumo mzima."
+               data-en="Sign in with your special admin credentials to manage the entire platform.">
+                Ingia kwa credentials zako maalum kusimamia mfumo mzima.
+            </p>
+        </div>
+
+        {% if error %}
+        <div class="bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-xl text-xs font-semibold">
+            <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/admin/login" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5"
+                       data-sw="Barua Pepe ya Admin" data-en="Admin Email">
+                    Barua Pepe ya Admin
+                </label>
+                <input type="email" name="email" required value="{{ admin_email_hint }}"
+                       class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5"
+                       data-sw="Nenosiri Maalum la Admin" data-en="Special Admin Password">
+                    Nenosiri Maalum la Admin
+                </label>
+                <input type="password" name="password" required placeholder="••••••••••••"
+                       class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm shadow-lg transition">
+                <i class="fa-solid fa-lock-open mr-1.5"></i>
+                <span data-sw="Ingia Admin Panel" data-en="Sign In to Admin Panel">Ingia Admin Panel</span>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const root = document.getElementById("html-root");
+            const icon = document.getElementById("theme-icon");
+            const isDark = root.classList.toggle("dark");
+            icon.className = isDark ? "fa-solid fa-sun text-amber-400" : "fa-solid fa-moon text-slate-700";
+            localStorage.setItem("okoarepair_theme", isDark ? "dark" : "light");
+        }
+
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-2.5 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-2.5 py-1 text-xs font-bold rounded-full text-slate-600 dark:text-slate-300 transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-2.5 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-2.5 py-1 text-xs font-bold rounded-full text-slate-600 dark:text-slate-300 transition";
+
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+            localStorage.setItem("okoarepair_lang", lang);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const saved = localStorage.getItem("okoarepair_theme") || "dark";
+            const root = document.getElementById("html-root");
+            const icon = document.getElementById("theme-icon");
+            if (saved === "dark") {
+                root.classList.add("dark");
+                icon.className = "fa-solid fa-sun text-amber-400";
+            } else {
+                root.classList.remove("dark");
+                icon.className = "fa-solid fa-moon text-slate-700";
+            }
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+        });
+    </script>
+</body>
+</html>

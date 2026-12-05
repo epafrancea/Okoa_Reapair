@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Ingia Kwenye Akaunti</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .login-bg {
+            position: relative;
+            background-color: #091224;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .login-bg::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: url('/static/poster8.jfif') center center / cover no-repeat;
+            opacity: 0.34;
+            z-index: 0;
+        }
+        .login-backdrop {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.58) 0%, rgba(30, 58, 138, 0.52) 100%);
+        }
+    </style>
+</head>
+<body class="login-bg text-slate-100 font-sans antialiased">
+    <div class="login-backdrop flex flex-col justify-between px-4 py-6">
+
+        <!-- SEHEMU YA JUU NDOGO -->
+        <header class="max-w-5xl w-full mx-auto flex items-center justify-between">
+            <a href="/customer/home" class="flex items-center space-x-2.5">
+                <span class="text-xl bg-blue-600 p-2 rounded-xl shadow">🛡️</span>
+                <span class="font-black text-base sm:text-lg tracking-wider text-white">
+                    OKOA<span class="text-blue-500">REPAIR</span>
+                </span>
+            </a>
+
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-full p-1 flex items-center">
+                <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                <button type="button" onclick="setLanguage('en')" id="lang-en"
+                        class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+            </div>
+        </header>
+
+        <!-- KADI YA KUINGIA KATIKATI -->
+        <main class="my-auto py-6 flex items-center justify-center">
+            <div class="w-full max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
+
+                <!-- NEMBO NA KICHWA -->
+                <div class="text-center space-y-1">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/40 text-2xl mb-1">
+                        🛡️
+                    </div>
+                    <h1 class="text-2xl font-black text-white tracking-tight"
+                        data-sw="Ingia Kwenye Akaunti" data-en="Sign In">
+                        Ingia Kwenye Akaunti
+                    </h1>
+                    <p class="text-xs text-slate-400"
+                       data-sw="Ingia ili kuomba msaada wa dharura au kusimamia akaunti yako"
+                       data-en="Sign in to request roadside assistance or manage your account">
+                        Ingia ili kuomba msaada wa dharura au kusimamia akaunti yako
+                    </p>
+                </div>
+
+                {% if error %}
+                <div class="bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold px-4 py-3 rounded-xl">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <!-- FOMU YA KUINGIA -->
+                <form action="/customer/login" method="POST" onsubmit="return verifyCaptcha(event)" class="space-y-4">
+                    <input type="hidden" name="next_url" value="{{ next_url or '/customer/report-form' }}">
+
+                    <div>
+                        <label for="login_identifier" class="block text-xs font-bold text-slate-300 mb-1.5"
+                               data-sw="Barua Pepe au Namba ya Simu" data-en="Email or Phone Number">
+                            Barua Pepe au Namba ya Simu
+                        </label>
+                        <input type="text" id="login_identifier" name="phone" required
+                               placeholder="0712345678 / juma@mfano.co.tz"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label for="login_password" class="block text-xs font-bold text-slate-300 mb-1.5"
+                               data-sw="Nenosiri" data-en="Password">
+                            Nenosiri
+                        </label>
+                        <input type="password" id="login_password" name="password" required
+                               placeholder="••••••••"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <!-- NAMBA YA UTHIBITISH0 / VERIFICATION CODE -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-300"
+                               data-sw="Namba ya Uthibitisho" data-en="Verification Code">
+                            Namba ya Uthibitisho
+                        </label>
+                        <div class="flex items-center gap-2.5">
+                            <div id="captcha-box"
+                                 class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-center font-mono font-black tracking-[0.28em] text-base text-amber-400 select-none">
+                                A8K3M
+                            </div>
+                            <button type="button" onclick="refreshCaptcha()"
+                                    class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold transition"
+                                    title="Badilisha namba">
+                                ↻
+                            </button>
+                        </div>
+                        <input type="text" id="captcha_input" required
+                               placeholder="Ingiza namba ya uthibitisho hapo juu"
+                               class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                        <p id="captcha-error" class="hidden text-xs text-red-400 font-semibold"
+                           data-sw="Namba ya uthibitisho si sahihi. Jaribu tena."
+                           data-en="Verification code does not match. Please try again.">
+                            Namba ya uthibitisho si sahihi. Jaribu tena.
+                        </p>
+                    </div>
+
+                    <!-- VITUFE VYA LOG IN NA SIGN UP -->
+                    <div class="space-y-2.5 pt-1">
+                        <button type="submit"
+                                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3 rounded-xl text-sm transition shadow-lg"
+                                data-sw="Ingia" data-en="Log In">
+                            Ingia
+                        </button>
+                        <a href="/customer/register?next={{ next_url or '/customer/report-form' }}"
+                           class="block w-full text-center bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-extrabold py-3 rounded-xl text-sm transition"
+                           data-sw="Jisajili" data-en="Sign Up">
+                            Jisajili
+                        </a>
+                    </div>
+
+                    <!-- VIUNGO VYA MSAADA WA AKAUNTI -->
+                    <div class="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                        <a href="/auth/forgot-password" class="text-blue-400 hover:underline font-semibold"
+                           data-sw="Umesahau nenosiri? Bonyeza hapa"
+                           data-en="Forgot your password? Click here">
+                            Umesahau nenosiri? Bonyeza hapa
+                        </a>
+                        <a href="/auth/resend-activation" class="text-amber-400 hover:underline font-semibold"
+                           data-sw="Hukupata kiungo cha kuwasha? Tuma tena"
+                           data-en="Didn't receive activation link? Resend">
+                            Hukupata kiungo cha kuwasha? Tuma tena
+                        </a>
+                    </div>
+                </form>
+
+            </div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="text-center text-xs text-slate-400">
+            &copy; 2026 OkoaRepair
+        </footer>
+    </div>
+
+    <script>
+        let currentCode = "A8K3M";
+
+        function generateCode(len = 5) {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let out = "";
+            for (let i = 0; i < len; i++) {
+                out += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return out;
+        }
+
+        function refreshCaptcha() {
+            currentCode = generateCode(5);
+            document.getElementById("captcha-box").innerText = currentCode;
+            document.getElementById("captcha_input").value = "";
+            document.getElementById("captcha-error").classList.add("hidden");
+        }
+
+        function verifyCaptcha(e) {
+            const typed = document.getElementById("captcha_input").value.trim().toUpperCase();
+            if (typed !== currentCode) {
+                e.preventDefault();
+                document.getElementById("captcha-error").classList.remove("hidden");
+                return false;
+            }
+            return true;
+        }
+
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("page-title").innerText =
+                lang === "sw" ? "OkoaRepair — Ingia Kwenye Akaunti" : "OkoaRepair — Sign In";
+
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+
+            document.getElementById("captcha_input").placeholder = lang === "sw"
+                ? "Ingiza namba ya uthibitisho hapo juu"
+                : "Enter the verification code shown above";
+
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+
+            localStorage.setItem("okoarepair_lang", lang);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            refreshCaptcha();
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+        });
+    </script>
+</body>
+</html>

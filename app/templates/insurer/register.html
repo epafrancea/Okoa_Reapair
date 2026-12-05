@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Usajili wa Kampuni ya Bima</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col justify-between transition-colors duration-200">
+
+    <!-- Top Bar -->
+    <header class="bg-blue-950 text-white border-b border-blue-900/60 shadow-sm">
+        <div class="container mx-auto px-4 sm:px-6 py-4 flex justify-between items-center">
+            <a href="/" class="flex items-center space-x-2.5">
+                <i class="fa-solid fa-shield-halved text-2xl text-amber-400"></i>
+                <span class="text-lg sm:text-xl font-black tracking-wide">OkoaRepair <span class="text-amber-400">Insurer</span></span>
+            </a>
+
+            <div class="flex items-center gap-2.5">
+                <!-- Language Switcher -->
+                <div class="bg-slate-900 border border-slate-700 rounded-full p-1 flex items-center">
+                    <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                            class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en"
+                            class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+                </div>
+
+                <!-- Theme Switcher -->
+                <button type="button" onclick="toggleTheme()"
+                        class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                    <span id="theme-label">Dark Mode</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Form Card -->
+    <main class="container mx-auto px-4 py-10 flex justify-center items-center">
+        <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 sm:p-8 space-y-6">
+
+            <div class="text-center space-y-2">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 text-2xl">
+                    <i class="fa-solid fa-building-shield"></i>
+                </div>
+                <h1 class="text-2xl font-black"
+                    data-sw="Usajili wa Kampuni ya Bima"
+                    data-en="Insurance Company Registration">
+                    Usajili wa Kampuni ya Bima
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400"
+                   data-sw="Sajili kampuni yako kufuatilia matukio ya wateja, SLA, na mtandao wa gereji."
+                   data-en="Register your insurance company to monitor customer incidents, SLA, and partner garages.">
+                    Sajili kampuni yako kufuatilia matukio ya wateja, SLA, na mtandao wa gereji.
+                </p>
+            </div>
+
+            {% if error %}
+            <div class="bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-xl text-sm font-medium flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            {% if success %}
+            <div class="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-4 py-3.5 rounded-xl text-sm font-medium space-y-1">
+                <div class="flex items-center gap-2 font-bold">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span data-sw="Ombi la Usajili Limepokelewa!" data-en="Registration Request Received!">Ombi la Usajili Limepokelewa!</span>
+                </div>
+                <p class="text-xs">{{ success }}</p>
+            </div>
+            {% endif %}
+
+            <form action="/insurer/register-process" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5"
+                           data-sw="Jina la Kampuni ya Bima" data-en="Insurance Company Name">
+                        Jina la Kampuni ya Bima
+                    </label>
+                    <input type="text" name="company_name" required placeholder="Mfano: Reliance Insurance (T) Ltd"
+                           class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5"
+                           data-sw="Barua Pepe Rasmi (Official Email)" data-en="Official Email Address">
+                        Barua Pepe Rasmi (Official Email)
+                    </label>
+                    <input type="email" name="email" required placeholder="claims@company.co.tz"
+                           class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5"
+                           data-sw="Namba ya Simu ya Kazi" data-en="Official Phone Number">
+                        Namba ya Simu ya Kazi
+                    </label>
+                    <input type="tel" name="phone" required placeholder="0712000000"
+                           class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1.5"
+                           data-sw="Nenosiri (Password)" data-en="Password">
+                        Nenosiri (Password)
+                    </label>
+                    <input type="password" name="password" required minlength="6" placeholder="••••••••"
+                           class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                    <i class="fa-solid fa-lock mt-0.5"></i>
+                    <span data-sw="Kwa sababu za kiusalama, akaunti mpya huwekwa PENDING kwanza hadi Admin aithibitishe (APPROVED)."
+                          data-en="For security verification, new accounts are set to PENDING until approved by Admin.">
+                        Kwa sababu za kiusalama, akaunti mpya huwekwa PENDING kwanza hadi Admin aithibitishe (APPROVED).
+                    </span>
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span data-sw="Wasilisha Usajili wa Bima" data-en="Submit Insurer Registration">Wasilisha Usajili wa Bima</span>
+                </button>
+            </form>
+
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+                <span data-sw="Tayari una akaunti iliyoidhinishwa?" data-en="Already have an approved account?">Tayari una akaunti iliyoidhinishwa?</span>
+                <a href="/auth/login" class="text-blue-600 dark:text-blue-400 font-bold hover:underline ml-1"
+                   data-sw="Ingia Hapa (Login)" data-en="Login Here">
+                    Ingia Hapa (Login)
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-500 dark:text-slate-400">
+        &copy; 2026 OkoaRepair — TIRA Garage & Insurance Network
+    </footer>
+
+    <script>
+        function isDarkMode() {
+            return document.documentElement.classList.contains("dark");
+        }
+
+        function applyTheme(dark) {
+            const root = document.getElementById("html-root");
+            const icon = document.getElementById("theme-icon");
+            const label = document.getElementById("theme-label");
+
+            if (dark) {
+                root.classList.add("dark");
+                icon.className = "fa-solid fa-sun";
+                label.innerText = "Light Mode";
+            } else {
+                root.classList.remove("dark");
+                icon.className = "fa-solid fa-moon";
+                label.innerText = "Dark Mode";
+            }
+            localStorage.setItem("okoarepair_theme", dark ? "dark" : "light");
+        }
+
+        function toggleTheme() {
+            applyTheme(!isDarkMode());
+        }
+
+        function setLanguage(lang) {
+            document.getElementById("html-root").setAttribute("lang", lang);
+            document.getElementById("page-title").innerText =
+                lang === "sw" ? "OkoaRepair — Usajili wa Kampuni ya Bima" : "OkoaRepair — Insurance Company Registration";
+
+            document.getElementById("lang-sw").className = lang === "sw"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById("lang-en").className = lang === "en"
+                ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
+
+            document.querySelectorAll("[data-sw][data-en]").forEach(el => {
+                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+            });
+
+            localStorage.setItem("okoarepair_lang", lang);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const savedTheme = localStorage.getItem("okoarepair_theme") || "dark";
+            applyTheme(savedTheme === "dark");
+            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">OkoaRepair — Customer Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 270px;
+            width: 100%;
+            z-index: 10;
+        }
+        @media (min-width: 768px) { #map { height: 340px; } }
+    </style>
+</head>
+<body id="body-root" class="bg-slate-950 text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- SIDEBAR DRAWER -->
+    <div id="drawer-backdrop" onclick="closeDrawer()"
+         class="hidden fixed inset-0 bg-black/65 z-50"></div>
+
+    <aside id="nav-drawer"
+           class="fixed top-0 left-0 h-full w-72 max-w-[82vw] bg-slate-900 border-r border-slate-800 text-slate-100 z-50 -translate-x-full transition-transform duration-200 flex flex-col justify-between p-5 shadow-2xl">
+        <div class="space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-sm font-black text-white">
+                        OR
+                    </div>
+                    <div>
+                        <span class="font-black text-base tracking-wider block leading-none">
+                            OKOA<span class="text-amber-400">REPAIR</span>
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-semibold block mt-1">
+                            {{ customer.full_name }}
+                        </span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDrawer()"
+                        class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <nav class="space-y-1.5 text-sm font-bold">
+                <button type="button" onclick="switchTab('home'); closeDrawer();" id="drawer-tab-home"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-left transition">
+                    <i class="fa-solid fa-location-dot w-4 text-center"></i>
+                    <span data-sw="Home" data-en="Home">Home</span>
+                </button>
+
+                <button type="button" onclick="switchTab('umebima'); closeDrawer();" id="drawer-tab-umebima"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition">
+                    <i class="fa-solid fa-shield-halved w-4 text-center text-amber-400"></i>
+                    <span data-sw="Umebima" data-en="Umebima">Umebima</span>
+                </button>
+
+                <button type="button" onclick="switchTab('chat'); closeDrawer();" id="drawer-tab-chat"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition">
+                    <i class="fa-solid fa-comments w-4 text-center text-emerald-400"></i>
+                    <span data-sw="Chat & Calls" data-en="Chat & Calls">Chat & Calls</span>
+                </button>
+
+                <button type="button" onclick="switchTab('care'); closeDrawer();" id="drawer-tab-care"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition">
+                    <i class="fa-solid fa-headset w-4 text-center text-sky-400"></i>
+                    <span data-sw="Customer Care" data-en="Customer Care">Customer Care</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800">
+            <form action="/customer/logout" method="POST">
+                <button type="submit"
+                        class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span data-sw="Log Out" data-en="Log Out">Log Out</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- TOP HEADER -->
+    <header id="top-header" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 transition-colors duration-200">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="openDrawer()" aria-label="Menu"
+                        class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-bars text-sm"></i>
+                </button>
+                <span class="font-black text-base sm:text-lg tracking-wider">
+                    OKOA<span class="text-amber-400">REPAIR</span>
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleTheme()" id="theme-btn"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                    ☀️ Light
+                </button>
+
+                <div class="bg-slate-800 border border-slate-700 rounded-full p-1 flex items-center">
+                    <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                            class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-600 text-white transition">SW</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en"
+                            class="px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- 1. HOME: RAMANI + FOMU FUPI + PIGA PICHA + RECORD VIDEO   -->
+        <!-- ========================================================= -->
+        <section id="panel-home" class="space-y-6">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 transition-colors duration-200">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold"
+                            data-sw="Eneo Lako na Gereji za Karibu" data-en="Your Location & Nearby Garages">
+                            Eneo Lako na Gereji za Karibu
+                        </h2>
+                        <p id="gps-status-text" class="text-[11px] sm:text-xs text-blue-400"
+                           data-sw="Washa GPS au tafuta eneo (mfano: Mwenge, Mbezi)..."
+                           data-en="Enable GPS or search an area (e.g., Mwenge, Mbezi)...">
+                            Washa GPS au tafuta eneo (mfano: Mwenge, Mbezi)...
+                        </p>
+                    </div>
+                    <button type="button" onclick="locateCustomer()"
+                            class="shrink-0 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
+                            data-sw="GPS" data-en="GPS">GPS</button>
+                </div>
+
+                <form onsubmit="searchAreaLocation(event)" class="flex gap-2">
+                    <input type="text" id="area-search-input"
+                           placeholder="Tafuta eneo, mfano: Mwenge, Mbezi..."
+                           class="field-input flex-1 bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                    <button type="submit"
+                            class="shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition"
+                            data-sw="Tafuta" data-en="Search">Tafuta</button>
+                </form>
+
+                <div id="map" class="rounded-xl overflow-hidden border border-slate-700"></div>
+
+                <div id="garages-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div data-subcard class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs opacity-75"
+                         data-sw="Inatafuta gereji karibu..." data-en="Finding nearby garages...">
+                        Inatafuta gereji karibu...
+                    </div>
+                </div>
+            </div>
+
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 transition-colors duration-200">
+                <div class="flex items-center justify-between gap-2">
+                    <h1 class="text-lg sm:text-xl font-black"
+                        data-sw="Omba Huduma ya Gereji" data-en="Request Garage Service">
+                        Omba Huduma ya Gereji
+                    </h1>
+                    <span class="text-xs font-extrabold text-amber-400" id="selected-garage-name">--</span>
+                </div>
+
+                <form id="home-request-form" onsubmit="sendHomeRequest(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5"
+                               data-sw="Maelezo Mafupi ya Huduma Unayotaka"
+                               data-en="Short Service Description">
+                            Maelezo Mafupi ya Huduma Unayotaka
+                        </label>
+                        <textarea id="home_problem_description" name="problem_description" rows="3" required
+                                  placeholder="Andika maelezo mafupi ya huduma unayotaka..."
+                                  class="field-input w-full bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="openCameraCapture('photo')"
+                                class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-camera text-blue-400"></i>
+                            <span data-sw="Piga Picha" data-en="Take Photo">Piga Picha</span>
+                        </button>
+
+                        <button type="button" onclick="openCameraCapture('video')"
+                                class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-video text-red-400"></i>
+                            <span data-sw="Record Video Fupi" data-en="Record Short Video">Record Video Fupi</span>
+                        </button>
+                    </div>
+
+                    <div id="camera-box" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <video id="camera-preview" autoplay muted playsinline
+                               class="w-full h-56 bg-black rounded-xl object-cover"></video>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="snap-photo-btn" onclick="capturePhoto()"
+                                    class="hidden bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-4 py-2 rounded-xl text-xs"
+                                    data-sw="Hifadhi Picha" data-en="Capture Photo">Hifadhi Picha</button>
+                            <button type="button" id="start-rec-btn" onclick="startVideoRecording()"
+                                    class="hidden bg-red-600 hover:bg-red-500 text-white font-extrabold px-4 py-2 rounded-xl text-xs"
+                                    data-sw="Anza Kurecord" data-en="Start Recording">Anza Kurecord</button>
+                            <button type="button" id="stop-rec-btn" onclick="stopVideoRecording()"
+                                    class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs"
+                                    data-sw="Simamisha Video" data-en="Stop Recording">Simamisha Video</button>
+                            <button type="button" onclick="closeCameraCapture()"
+                                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs"
+                                    data-sw="Funga Kamera" data-en="Close Camera">Funga Kamera</button>
+                        </div>
+                    </div>
+
+                    <div id="captured-preview-wrap" class="hidden space-y-2">
+                        <img id="photo-result" class="hidden w-full max-h-60 object-cover rounded-xl border border-slate-700">
+                        <video id="video-result" controls playsinline class="hidden w-full max-h-60 rounded-xl border border-slate-700 bg-black"></video>
+                    </div>
+
+                    <button type="submit" id="home-submit-btn"
+                            class="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3.5 px-4 rounded-xl text-sm transition shadow-lg"
+                            data-sw="Tuma kwenda Garage" data-en="Send to Garage">
+                        Tuma kwenda Garage
+                    </button>
+                </form>
+
+                <div id="home-feedback" class="hidden rounded-xl p-3.5 text-xs font-bold"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. UMEBIMA: TAARIFA ZAKE + GARI + KAMPUNI YA BIMA          -->
+        <!-- ========================================================= -->
+        <section id="panel-umebima" class="hidden max-w-3xl mx-auto">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl space-y-5 transition-colors duration-200">
+                <div class="border-b border-slate-800 pb-3">
+                    <h2 class="text-lg sm:text-xl font-black"
+                        data-sw="Taarifa za Bima na Maendeleo ya Gari Garage"
+                        data-en="Insurance Details & Garage Vehicle Progress">
+                        Taarifa za Bima na Maendeleo ya Gari Garage
+                    </h2>
+                    <p data-muted class="text-xs text-slate-400 mt-1"
+                       data-sw="Jina la kampuni ya bima likilingana na lililopo kwenye database yetu, kampuni itaona taarifa hizi na maendeleo ya gari likiwa garage."
+                       data-en="If the insurer name matches a company in our database, they will receive these details and live garage progress.">
+                        Jina la kampuni ya bima likilingana na lililopo kwenye database yetu, kampuni itaona taarifa hizi na maendeleo ya gari likiwa garage.
+                    </p>
+                </div>
+
+                <form id="bima-form" onsubmit="submitUmebima(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1"
+                                   data-sw="Jina Lako" data-en="Your Name">Jina Lako</label>
+                            <input type="text" id="bima_customer_name" name="customer_name"
+                                   value="{{ customer.full_name }}" required
+                                   class="field-input w-full bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1"
+                                   data-sw="Namba ya Simu" data-en="Phone Number">Namba ya Simu</label>
+                            <input type="text" id="bima_customer_phone" name="customer_phone"
+                                   value="{{ customer.phone }}" required
+                                   class="field-input w-full bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1"
+                                   data-sw="Taarifa za Gari (Plate / Muundo)" data-en="Vehicle Details (Plate / Model)">
+                                Taarifa za Gari (Plate / Muundo)
+                            </label>
+                            <input type="text" id="bima_vehicle_info" name="vehicle_info" required
+                                   placeholder="Mfano: T 482 DKE - Toyota Harrier"
+                                   class="field-input w-full bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold mb-1"
+                                   data-sw="Kampuni Uliyokatia Bima" data-en="Insurance Company Name">
+                                Kampuni Uliyokatia Bima
+                            </label>
+                            <input type="text" id="bima_insurer_name" name="insurer_name" required
+                                   placeholder="Mfano: Reliance Insurance"
+                                   class="field-input w-full bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-1"
+                               data-sw="Namba ya Sera (Policy Number)" data-en="Policy Number">
+                            Namba ya Sera (Policy Number)
+                        </label>
+                        <input type="text" id="bima_policy_number" name="policy_number" required
+                               placeholder="Mfano: POL-2026-001"
+                               class="field-input w-full bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+
+                    <button type="submit"
+                            class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3.5 px-4 rounded-xl text-sm transition shadow-lg"
+                            data-sw="Tuma Taarifa za Bima" data-en="Submit Insurance Info">
+                        Tuma Taarifa za Bima
+                    </button>
+                </form>
+
+                <div id="bima-feedback" class="hidden rounded-xl p-3.5 text-xs font-bold"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. CHAT & CALLS (WITH GARAGE)                           -->
+        <!-- ========================================================= -->
+        <section id="panel-chat" class="hidden max-w-4xl mx-auto">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-3xl overflow-hidden shadow-xl flex flex-col h-[560px] transition-colors duration-200">
+
+                <div class="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 font-black flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-warehouse"></i>
+                        </div>
+                        <div>
+                            <h2 id="chat-garage-name" class="text-sm sm:text-base font-bold leading-tight">Garage</h2>
+                            <p id="chat-garage-phone" class="text-[11px] text-emerald-400 font-medium"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="openCallScreen('audio', getGarageTargetName())" title="Call"
+                                class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-solid fa-phone text-xs"></i>
+                        </button>
+                        <button type="button" onclick="openCallScreen('video', getGarageTargetName())" title="Video Call"
+                                class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-solid fa-video text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-[13px] sm:text-sm"></div>
+
+                <div id="chat-attachment-bar" class="hidden px-4 py-2 border-t border-slate-800/80 bg-slate-950/50 flex items-center justify-between gap-2 text-xs">
+                    <span id="chat-attachment-label" class="truncate font-semibold text-blue-400"></span>
+                    <button type="button" onclick="clearChatAttachment()" class="text-red-400 hover:text-red-300 font-bold">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <input type="file" id="chat-photo-input" accept="image/*" class="hidden" onchange="handleChatAttachment(event, 'image')">
+                <input type="file" id="chat-video-input" accept="video/*" class="hidden" onchange="handleChatAttachment(event, 'video')">
+                <input type="file" id="chat-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleChatAttachment(event, 'document')">
+
+                <form onsubmit="sendChatMessage(event)" class="px-3 py-3 border-t border-slate-800/80 flex items-center gap-1.5 sm:gap-2">
+                    <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Photo"
+                            class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-blue-400 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-regular fa-image text-xs"></i>
+                    </button>
+                    <button type="button" onclick="document.getElementById('chat-video-input').click()" title="Video"
+                            class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-indigo-400 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-video text-xs"></i>
+                    </button>
+                    <button type="button" onclick="document.getElementById('chat-doc-input').click()" title="Document"
+                            class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-400 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-paperclip text-xs"></i>
+                    </button>
+
+                    <div class="field-input flex-1 flex items-center gap-2 bg-slate-800 text-white border border-slate-700 rounded-full px-3.5 py-2">
+                        <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
+                        <input type="text" id="chat-input"
+                               placeholder="iMessage"
+                               class="w-full bg-transparent text-xs sm:text-sm focus:outline-none">
+                    </div>
+
+                    <button type="submit" aria-label="Send"
+                            class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0 transition shadow">
+                        <i class="fa-solid fa-arrow-up text-xs"></i>
+                    </button>
+                </form>
+
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. CUSTOMER CARE (NAMBA MAALUMU + CHAT + CALL / VIDEO)    -->
+        <!-- ========================================================= -->
+        <section id="panel-care" class="hidden max-w-4xl mx-auto">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-3xl overflow-hidden shadow-xl flex flex-col h-[560px] transition-colors duration-200">
+
+                <!-- HEADER YA CUSTOMER CARE + NAMBA MAALUMU -->
+                <div class="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-400 font-black flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-headset"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold leading-tight"
+                                data-sw="OkoaRepair Customer Care" data-en="OkoaRepair Customer Care">
+                                OkoaRepair Customer Care
+                            </h2>
+                            <a href="tel:{{ care_phone or '+255710681706' }}"
+                               class="text-xs font-extrabold text-amber-400 hover:underline inline-flex items-center gap-1.5 mt-0.5">
+                                <i class="fa-solid fa-phone-volume text-[11px]"></i>
+                                <span>{{ care_phone or '+255 710 681 706' }}</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <a href="tel:{{ care_phone or '+255710681706' }}"
+                           class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-phone text-[11px]"></i>
+                            <span data-sw="Piga Namba" data-en="Dial Line">Piga Namba</span>
+                        </a>
+                        <button type="button" onclick="openCallScreen('audio', 'OkoaRepair Customer Care')" title="Voice Call"
+                                class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-solid fa-phone text-xs"></i>
+                        </button>
+                        <button type="button" onclick="openCallScreen('video', 'OkoaRepair Customer Care')" title="Video Call"
+                                class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-solid fa-video text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MESSAGES AREA YA CUSTOMER CARE -->
+                <div id="care-messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-[13px] sm:text-sm"></div>
+
+                <!-- INPUT BAR YA CUSTOMER CARE -->
+                <form onsubmit="sendCareMessage(event)" class="px-3.5 py-3 border-t border-slate-800/80 flex items-center gap-2.5">
+                    <div class="field-input flex-1 flex items-center gap-2.5 bg-slate-800 text-white border border-slate-700 rounded-full px-4 py-2">
+                        <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
+                        <input type="text" id="care-input"
+                               placeholder="Message Customer Care..."
+                               class="w-full bg-transparent text-xs sm:text-sm focus:outline-none">
+                    </div>
+                    <button type="submit" aria-label="Send to Customer Care"
+                            class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0 transition shadow">
+                        <i class="fa-solid fa-arrow-up text-xs"></i>
+                    </button>
+                </form>
+
+            </div>
+        </section>
+
+        <!-- FULL CALL / VIDEO CALL OVERLAY -->
+        <div id="call-overlay" class="hidden fixed inset-0 z-50 bg-black/95 text-white flex flex-col justify-between p-5 sm:p-8">
+            <div class="flex items-center justify-between">
+                <span id="call-type-badge" class="text-xs font-bold uppercase tracking-wider text-slate-400"></span>
+                <button type="button" onclick="closeCallScreen()"
+                        class="text-xs font-bold text-slate-300 hover:text-white bg-zinc-900 border border-zinc-800 px-3.5 py-1.5 rounded-full">
+                    <span data-sw="Rudi" data-en="Back">Rudi</span>
+                </button>
+            </div>
+
+            <div class="my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center max-w-5xl w-full mx-auto">
+                <div id="video-panel" class="hidden lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden h-72 sm:h-96 relative flex items-center justify-center">
+                    <video id="local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
+                    <div id="cam-off-placeholder" class="text-center space-y-2 text-zinc-400">
+                        <i class="fa-solid fa-video-slash text-2xl"></i>
+                        <p class="text-xs font-medium" data-sw="Kamera imezimwa" data-en="Camera off">Kamera imezimwa</p>
+                    </div>
+                </div>
+
+                <div id="caller-card" class="lg:col-span-12 max-w-md w-full mx-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
+                    <div class="w-20 h-20 mx-auto rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center text-2xl font-black">
+                        <i class="fa-solid fa-phone"></i>
+                    </div>
+                    <div>
+                        <h3 id="call-target-name" class="text-xl font-black text-white">Garage</h3>
+                        <p id="call-state-text" class="text-xs text-zinc-400 mt-1"
+                           data-sw="Uko tayari kupiga simu?" data-en="Ready to call?">
+                            Uko tayari kupiga simu?
+                        </p>
+                    </div>
+                    <button type="button" id="start-call-btn" onclick="beginLiveCall()"
+                            class="bg-[#007AFF] hover:bg-blue-500 text-white font-extrabold px-6 py-2.5 rounded-xl text-sm transition"
+                            data-sw="Anza Simu" data-en="Start call">
+                        Anza Simu
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center gap-4 pb-2">
+                <button type="button" id="toggle-cam-btn" onclick="toggleCameraTrack()" title="Camera"
+                        class="w-12 h-12 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-video text-sm"></i>
+                </button>
+                <button type="button" id="toggle-mic-btn" onclick="toggleMicTrack()" title="Mic"
+                        class="w-12 h-12 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-microphone text-sm"></i>
+                </button>
+                <button type="button" onclick="endLiveCall()" title="End call"
+                        class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-phone-slash text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <input type="hidden" id="garage_id" value="">
+        <input type="hidden" id="latitude" value="-6.7924">
+        <input type="hidden" id="longitude" value="39.2083">
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let currentRequestId = null;
+        let currentLang = localStorage.getItem('okoarepair_lang') || 'sw';
+        let currentTheme = localStorage.getItem('okoarepair_theme') || 'dark';
+        let capturedPhotoBlob = null;
+        let capturedVideoBlob = null;
+        let cameraStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let callStream = null;
+        let activeCallMode = 'audio';
+        let pendingAttachment = null;
+        let lastChatDay = null;
+        let lastCareDay = null;
+        let ws = null;
+        let careWs = null;
+
+        const map = L.map('map').setView([-6.7924, 39.2083], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const customerMarker = L.marker([-6.7924, 39.2083], { draggable: true }).addTo(map);
+        const garagesLayer = L.layerGroup().addTo(map);
+
+        function openDrawer() {
+            document.getElementById('drawer-backdrop').classList.remove('hidden');
+            document.getElementById('nav-drawer').classList.remove('-translate-x-full');
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer-backdrop').classList.add('hidden');
+            document.getElementById('nav-drawer').classList.add('-translate-x-full');
+        }
+
+        function switchTab(tab) {
+            document.getElementById('panel-home').classList.toggle('hidden', tab !== 'home');
+            document.getElementById('panel-umebima').classList.toggle('hidden', tab !== 'umebima');
+            document.getElementById('panel-chat').classList.toggle('hidden', tab !== 'chat');
+            document.getElementById('panel-care').classList.toggle('hidden', tab !== 'care');
+
+            const activeClass = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-left transition";
+            const idleClass = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition";
+
+            document.getElementById('drawer-tab-home').className = tab === 'home' ? activeClass : idleClass;
+            document.getElementById('drawer-tab-umebima').className = tab === 'umebima' ? activeClass : idleClass;
+            document.getElementById('drawer-tab-chat').className = tab === 'chat' ? activeClass : idleClass;
+            document.getElementById('drawer-tab-care').className = tab === 'care' ? activeClass : idleClass;
+
+            if (tab === 'home') setTimeout(() => map.invalidateSize(), 150);
+        }
+
+        function applyTheme() {
+            const isLight = currentTheme === 'light';
+            document.getElementById('body-root').className = isLight
+                ? "bg-slate-100 text-slate-900 min-h-screen flex flex-col transition-colors duration-200"
+                : "bg-slate-950 text-slate-100 min-h-screen flex flex-col transition-colors duration-200";
+            document.getElementById('top-header').className = isLight
+                ? "bg-white text-slate-900 border-b border-slate-200 sticky top-0 z-40 transition-colors duration-200"
+                : "bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 transition-colors duration-200";
+            document.getElementById('theme-btn').innerText = isLight ? "🌙 Dark" : "☀️ Light";
+
+            document.querySelectorAll('[data-card]').forEach(el => {
+                el.classList.toggle('bg-slate-900', !isLight);
+                el.classList.toggle('text-slate-100', !isLight);
+                el.classList.toggle('border-slate-800', !isLight);
+                el.classList.toggle('bg-white', isLight);
+                el.classList.toggle('text-slate-900', isLight);
+                el.classList.toggle('border-slate-200', isLight);
+            });
+
+            document.querySelectorAll('.field-input').forEach(el => {
+                el.classList.toggle('bg-slate-800', !isLight);
+                el.classList.toggle('text-white', !isLight);
+                el.classList.toggle('border-slate-700', !isLight);
+                el.classList.toggle('bg-slate-100', isLight);
+                el.classList.toggle('text-slate-900', isLight);
+                el.classList.toggle('border-slate-300', isLight);
+            });
+
+            localStorage.setItem('okoarepair_theme', currentTheme);
+        }
+
+        function toggleTheme() {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.getElementById('html-root').setAttribute('lang', lang);
+            document.getElementById('lang-sw').className = lang === 'sw'
+                ? "px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-300 hover:text-white transition";
+            document.getElementById('lang-en').className = lang === 'en'
+                ? "px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-600 text-white transition"
+                : "px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-300 hover:text-white transition";
+
+            document.querySelectorAll('[data-sw][data-en]').forEach(el => {
+                el.innerText = el.getAttribute(lang === 'sw' ? 'data-sw' : 'data-en');
+            });
+            localStorage.setItem('okoarepair_lang', lang);
+        }
+
+        function calcKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function getGarageTargetName() {
+            const name = document.getElementById('selected-garage-name').innerText;
+            return name && name !== '--' ? name : 'Garage';
+        }
+
+        function selectGarage(g) {
+            const name = g.name || 'Garage';
+            document.getElementById('garage_id').value = g.id;
+            document.getElementById('selected-garage-name').innerText = name;
+            document.getElementById('chat-garage-name').innerText = name;
+            document.getElementById('chat-garage-phone').innerText = g.phone || '';
+        }
+
+        async function fetchNearbyGarages(lat, lng) {
+            const listEl = document.getElementById('garages-list');
+            try {
+                const res = await fetch(`/customer/nearby-garages?lat=${lat}&lng=${lng}`);
+                const data = await res.json();
+                garagesLayer.clearLayers();
+                listEl.innerHTML = '';
+
+                if (!data.garages || data.garages.length === 0) {
+                    listEl.innerHTML = `<div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs text-slate-400">${
+                        currentLang === 'sw' ? 'Hakuna gereji zilizopatikana karibu.' : 'No nearby garages found.'
+                    }</div>`;
+                    return;
+                }
+
+                const sorted = [...data.garages].sort((a, b) =>
+                    calcKm(lat, lng, a.latitude, a.longitude) - calcKm(lat, lng, b.latitude, b.longitude)
+                );
+
+                sorted.forEach((g, idx) => {
+                    const km = calcKm(lat, lng, g.latitude, g.longitude).toFixed(1);
+                    const marker = L.marker([g.latitude, g.longitude]).bindPopup(`${g.name} (${km} KM)`);
+                    marker.on('click', () => selectGarage(g));
+                    garagesLayer.addLayer(marker);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `text-left p-3 rounded-xl border transition ${
+                        idx === 0 ? 'bg-blue-600/20 border-blue-500' : 'bg-slate-800/70 border-slate-700 hover:border-blue-400'
+                    }`;
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold truncate">${g.name}</span>
+                            <span class="text-xs font-bold text-emerald-400 shrink-0">${km} KM</span>
+                        </div>
+                    `;
+                    btn.onclick = () => {
+                        selectGarage(g);
+                        map.panTo([g.latitude, g.longitude]);
+                    };
+                    listEl.appendChild(btn);
+                });
+
+                selectGarage(sorted[0]);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function setCoords(lat, lng, msgSw, msgEn, zoomLevel = 15) {
+            document.getElementById('latitude').value = lat;
+            document.getElementById('longitude').value = lng;
+            customerMarker.setLatLng([lat, lng]);
+            map.setView([lat, lng], zoomLevel);
+            setTimeout(() => map.invalidateSize(), 150);
+            document.getElementById('gps-status-text').innerText = currentLang === 'sw' ? msgSw : msgEn;
+            fetchNearbyGarages(lat, lng);
+        }
+
+        async function searchAreaLocation(e) {
+            e.preventDefault();
+            const query = document.getElementById('area-search-input').value.trim();
+            if (!query) return;
+            const viewbox = "39.00,-7.10,39.45,-6.50";
+            const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=${encodeURIComponent(viewbox)}&q=${encodeURIComponent(query + ', Dar es Salaam')}`;
+            const res = await fetch(url);
+            const results = await res.json();
+            if (results && results.length > 0) {
+                setCoords(
+                    parseFloat(results[0].lat),
+                    parseFloat(results[0].lon),
+                    `Eneo: ${query}`,
+                    `Area: ${query}`,
+                    15
+                );
+            }
+        }
+
+        function locateCustomer() {
+            if (!navigator.geolocation) {
+                setCoords(-6.7924, 39.2083, "Tumia search kuandika eneo.", "Use search to enter area.", 14);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => setCoords(pos.coords.latitude, pos.coords.longitude, "GPS imepatikana.", "GPS found.", 15),
+                () => setCoords(-6.7924, 39.2083, "GPS haikuruhusiwa. Tafuta eneo.", "GPS denied. Search area.", 14),
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        customerMarker.on('dragend', () => {
+            const p = customerMarker.getLatLng();
+            setCoords(p.lat, p.lng, "Eneo limewekwa.", "Location set.", 15);
+        });
+
+        map.on('click', (e) => {
+            setCoords(e.latlng.lat, e.latlng.lng, "Eneo limewekwa.", "Location set.", 15);
+        });
+
+        async function openCameraCapture(mode) {
+            closeCameraCapture();
+            const box = document.getElementById('camera-box');
+            const video = document.getElementById('camera-preview');
+            box.classList.remove('hidden');
+
+            document.getElementById('snap-photo-btn').classList.toggle('hidden', mode !== 'photo');
+            document.getElementById('start-rec-btn').classList.toggle('hidden', mode !== 'video');
+            document.getElementById('stop-rec-btn').classList.add('hidden');
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment' },
+                audio: mode === 'video'
+            });
+            video.srcObject = cameraStream;
+        }
+
+        function closeCameraCapture() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+                cameraStream = null;
+            }
+            document.getElementById('camera-box').classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('camera-preview');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob((blob) => {
+                capturedPhotoBlob = blob;
+                const img = document.getElementById('photo-result');
+                img.src = URL.createObjectURL(blob);
+                img.classList.remove('hidden');
+                document.getElementById('video-result').classList.add('hidden');
+                document.getElementById('captured-preview-wrap').classList.remove('hidden');
+                closeCameraCapture();
+            }, 'image/jpeg', 0.85);
+        }
+
+        function startVideoRecording() {
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(cameraStream);
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+            mediaRecorder.onstop = () => {
+                capturedVideoBlob = new Blob(recordedChunks, { type: 'video/webm' });
+                const vid = document.getElementById('video-result');
+                vid.src = URL.createObjectURL(capturedVideoBlob);
+                vid.classList.remove('hidden');
+                document.getElementById('photo-result').classList.add('hidden');
+                document.getElementById('captured-preview-wrap').classList.remove('hidden');
+            };
+            mediaRecorder.start();
+            document.getElementById('start-rec-btn').classList.add('hidden');
+            document.getElementById('stop-rec-btn').classList.remove('hidden');
+
+            setTimeout(() => {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    stopVideoRecording();
+                }
+            }, 15000);
+        }
+
+        function stopVideoRecording() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
+            closeCameraCapture();
+        }
+
+        async function sendHomeRequest(e) {
+            e.preventDefault();
+            const garageId = document.getElementById('garage_id').value;
+            const fb = document.getElementById('home-feedback');
+
+            const fd = new FormData();
+            fd.append('garage_id', garageId);
+            fd.append('problem_description', document.getElementById('home_problem_description').value.trim());
+            fd.append('latitude', document.getElementById('latitude').value);
+            fd.append('longitude', document.getElementById('longitude').value);
+
+            if (capturedPhotoBlob) fd.append('photo', capturedPhotoBlob, 'incident_photo.jpg');
+            if (capturedVideoBlob) fd.append('video', capturedVideoBlob, 'incident_video.webm');
+
+            const res = await fetch('/customer/request-garage', { method: 'POST', body: fd });
+            const data = await res.json();
+            fb.classList.remove('hidden');
+
+            if (res.ok && data.status === 'success') {
+                currentRequestId = data.request_id;
+                fb.className = "rounded-xl p-3.5 text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
+                fb.innerText = currentLang === 'sw' ? "Imetumwa kwenda garage." : "Sent to garage.";
+                initSocket();
+            } else {
+                fb.className = "rounded-xl p-3.5 text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300";
+                fb.innerText = data.detail || (currentLang === 'sw' ? "Imeshindikana kutuma." : "Failed to send.");
+            }
+        }
+
+        async function submitUmebima(e) {
+            e.preventDefault();
+            const fb = document.getElementById('bima-feedback');
+            const payload = {
+                customer_name: document.getElementById('bima_customer_name').value.trim(),
+                customer_phone: document.getElementById('bima_customer_phone').value.trim(),
+                vehicle_info: document.getElementById('bima_vehicle_info').value.trim(),
+                insurer_name: document.getElementById('bima_insurer_name').value.trim(),
+                policy_number: document.getElementById('bima_policy_number').value.trim(),
+                garage_id: document.getElementById('garage_id').value || null,
+                latitude: parseFloat(document.getElementById('latitude').value),
+                longitude: parseFloat(document.getElementById('longitude').value)
+            };
+
+            const res = await fetch('/customer/submit-insurer-claim', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            fb.classList.remove('hidden');
+
+            if (res.ok && data.status === 'success') {
+                fb.className = "rounded-xl p-3.5 text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
+                fb.innerText = data.message || (currentLang === 'sw'
+                    ? "Taarifa za bima zimetumwa."
+                    : "Insurance details submitted.");
+            } else {
+                fb.className = "rounded-xl p-3.5 text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300";
+                fb.innerText = data.detail || (currentLang === 'sw' ? "Imeshindikana kutuma." : "Submission failed.");
+            }
+        }
+
+        function formatDayLabel(dateObj) {
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfMsgDay = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const msPerDay = 1000 * 60 * 60 * 24;
+            const diffDays = Math.round((startOfToday - startOfMsgDay) / msPerDay);
+
+            if (diffDays === 0) return currentLang === 'sw' ? 'Leo' : 'Today';
+            if (diffDays === 1) return currentLang === 'sw' ? 'Jana' : 'Yesterday';
+            if (diffDays > 1 && diffDays < 7) {
+                return dateObj.toLocaleDateString(currentLang === 'sw' ? 'sw-TZ' : 'en-US', { weekday: 'long' });
+            }
+            return dateObj.toLocaleDateString(currentLang === 'sw' ? 'sw-TZ' : 'en-US', {
+                day: 'numeric', month: 'short', year: 'numeric'
+            });
+        }
+
+        function formatTimeLabel(dateObj) {
+            return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function ensureDayDivider(area, dateObj, trackerKey) {
+            const key = dateObj.toDateString();
+            const prevKey = trackerKey === 'care' ? lastCareDay : lastChatDay;
+            if (prevKey !== key) {
+                if (trackerKey === 'care') lastCareDay = key;
+                else lastChatDay = key;
+
+                const line = document.createElement('div');
+                line.className = "flex items-center gap-3 my-2";
+                line.innerHTML = `
+                    <div class="flex-1 h-px bg-slate-800/80"></div>
+                    <span class="text-[11px] font-semibold text-slate-400 px-2">${formatDayLabel(dateObj)}</span>
+                    <div class="flex-1 h-px bg-slate-800/80"></div>
+                `;
+                area.appendChild(line);
+            }
+        }
+
+        function handleChatAttachment(event, kind) {
+            const file = event.target.files[0];
+            if (!file) return;
+            pendingAttachment = {
+                kind,
+                file,
+                name: file.name,
+                url: URL.createObjectURL(file)
+            };
+            document.getElementById('chat-attachment-label').innerText = `${kind.toUpperCase()}: ${file.name}`;
+            document.getElementById('chat-attachment-bar').classList.remove('hidden');
+        }
+
+        function clearChatAttachment() {
+            pendingAttachment = null;
+            document.getElementById('chat-photo-input').value = '';
+            document.getElementById('chat-video-input').value = '';
+            document.getElementById('chat-doc-input').value = '';
+            document.getElementById('chat-attachment-bar').classList.add('hidden');
+            document.getElementById('chat-attachment-label').innerText = '';
+        }
+
+        function renderBubbleToArea(areaId, trackerKey, { text = '', attachment = null, mine = true, timestamp = null }) {
+            const area = document.getElementById(areaId);
+            const dt = timestamp ? new Date(timestamp) : new Date();
+            ensureDayDivider(area, dt, trackerKey);
+
+            const wrapper = document.createElement('div');
+            wrapper.className = mine ? "flex flex-col items-end" : "flex flex-col items-start";
+
+            const bubble = document.createElement('div');
+            bubble.className = mine
+                ? "w-fit max-w-[75%] bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 shadow-xs space-y-1.5 break-words"
+                : "w-fit max-w-[75%] bg-slate-800 text-slate-100 rounded-2xl rounded-bl-sm px-3.5 py-2 space-y-1.5 break-words";
+
+            if (attachment) {
+                if (attachment.kind === 'image') {
+                    const img = document.createElement('img');
+                    img.src = attachment.url;
+                    img.className = "max-h-48 rounded-xl object-cover";
+                    bubble.appendChild(img);
+                } else if (attachment.kind === 'video') {
+                    const vid = document.createElement('video');
+                    vid.src = attachment.url;
+                    vid.controls = true;
+                    vid.className = "max-h-48 rounded-xl bg-black";
+                    bubble.appendChild(vid);
+                } else {
+                    const link = document.createElement('a');
+                    link.href = attachment.url;
+                    link.download = attachment.name || 'document';
+                    link.className = "flex items-center gap-2 text-xs underline font-semibold py-1";
+                    link.innerHTML = `<i class="fa-solid fa-file-lines"></i><span>${attachment.name || 'Document'}</span>`;
+                    bubble.appendChild(link);
+                }
+            }
+
+            if (text) {
+                const p = document.createElement('p');
+                p.className = "leading-snug";
+                p.innerText = text;
+                bubble.appendChild(p);
+            }
+
+            const timeEl = document.createElement('span');
+            timeEl.className = "text-[10px] text-slate-400 mt-1 px-1";
+            timeEl.innerText = formatTimeLabel(dt);
+
+            wrapper.appendChild(bubble);
+            wrapper.appendChild(timeEl);
+            area.appendChild(wrapper);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function initSocket() {
+            const room = currentRequestId || document.getElementById('garage_id').value || 'general';
+            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            if (ws) ws.close();
+            ws = new WebSocket(`${proto}://${location.host}/ws/connect/${room}`);
+            ws.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === 'chat') {
+                    renderBubbleToArea('messages-area', 'chat', {
+                        text: payload.text || '',
+                        attachment: payload.attachment || null,
+                        mine: false,
+                        timestamp: payload.timestamp || new Date().toISOString()
+                    });
+                }
+            };
+        }
+
+        function initCareSocket() {
+            const careRoom = "care_{{ customer.id if customer and customer.id else 'customer' }}";
+            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            careWs = new WebSocket(`${proto}://${location.host}/ws/care/${careRoom}`);
+            careWs.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === 'care_chat' && payload.text) {
+                    renderBubbleToArea('care-messages-area', 'care', {
+                        text: payload.text,
+                        mine: false,
+                        timestamp: payload.timestamp || new Date().toISOString()
+                    });
+                }
+            };
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text && !pendingAttachment) return;
+
+            const attachmentToSend = pendingAttachment ? { ...pendingAttachment } : null;
+            const nowIso = new Date().toISOString();
+
+            renderBubbleToArea('messages-area', 'chat', {
+                text,
+                attachment: attachmentToSend,
+                mine: true,
+                timestamp: nowIso
+            });
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'chat',
+                    text,
+                    attachment_name: attachmentToSend ? attachmentToSend.name : null,
+                    attachment_kind: attachmentToSend ? attachmentToSend.kind : null,
+                    timestamp: nowIso
+                }));
+            }
+
+            input.value = '';
+            clearChatAttachment();
+        }
+
+        function sendCareMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('care-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const nowIso = new Date().toISOString();
+            renderBubbleToArea('care-messages-area', 'care', {
+                text,
+                mine: true,
+                timestamp: nowIso
+            });
+
+            if (careWs && careWs.readyState === WebSocket.OPEN) {
+                careWs.send(JSON.stringify({
+                    type: 'care_chat',
+                    text,
+                    timestamp: nowIso
+                }));
+            }
+
+            input.value = '';
+        }
+
+        function openCallScreen(mode, targetName) {
+            activeCallMode = mode;
+            document.getElementById('call-target-name').innerText = targetName || 'Garage';
+            document.getElementById('call-type-badge').innerText = mode === 'video' ? 'VIDEO CALL' : 'VOICE CALL';
+            document.getElementById('call-state-text').innerText = currentLang === 'sw'
+                ? "Uko tayari kupiga simu?"
+                : "Ready to call?";
+            document.getElementById('start-call-btn').classList.remove('hidden');
+
+            const videoPanel = document.getElementById('video-panel');
+            const callerCard = document.getElementById('caller-card');
+            if (mode === 'video') {
+                videoPanel.classList.remove('hidden');
+                callerCard.className = "lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-7 text-center space-y-4 shadow-2xl";
+            } else {
+                videoPanel.classList.add('hidden');
+                callerCard.className = "lg:col-span-12 max-w-md w-full mx-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-7 text-center space-y-4 shadow-2xl";
+            }
+
+            document.getElementById('call-overlay').classList.remove('hidden');
+        }
+
+        function closeCallScreen() {
+            endLiveCall();
+            document.getElementById('call-overlay').classList.add('hidden');
+        }
+
+        async function beginLiveCall() {
+            document.getElementById('start-call-btn').classList.add('hidden');
+            document.getElementById('call-state-text').innerText = currentLang === 'sw'
+                ? "Inapiga simu..."
+                : "Calling...";
+
+            callStream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+                video: activeCallMode === 'video'
+            });
+
+            if (activeCallMode === 'video') {
+                document.getElementById('local-video').srcObject = callStream;
+                document.getElementById('cam-off-placeholder').classList.add('hidden');
+            }
+        }
+
+        function toggleCameraTrack() {
+            if (!callStream) return;
+            callStream.getVideoTracks().forEach(t => {
+                t.enabled = !t.enabled;
+                document.getElementById('cam-off-placeholder').classList.toggle('hidden', t.enabled);
+            });
+        }
+
+        function toggleMicTrack() {
+            if (!callStream) return;
+            callStream.getAudioTracks().forEach(t => { t.enabled = !t.enabled; });
+        }
+
+        function endLiveCall() {
+            if (callStream) {
+                callStream.getTracks().forEach(t => t.stop());
+                callStream = null;
+            }
+            document.getElementById('local-video').srcObject = null;
+            document.getElementById('cam-off-placeholder').classList.remove('hidden');
+            document.getElementById('start-call-btn').classList.remove('hidden');
+            document.getElementById('call-state-text').innerText = currentLang === 'sw'
+                ? "Simu imekatwa."
+                : "Call ended.";
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme();
+            setLanguage(currentLang);
+            locateCustomer();
+            initSocket();
+            initCareSocket();
+        });
+    </script>
+</body>
+</html>

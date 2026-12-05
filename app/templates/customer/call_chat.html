@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="sw" id="html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OkoaRepair — Chat, Simu na Video</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3.5">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <a href="/customer/report-form" class="text-xs sm:text-sm font-bold text-blue-400 hover:underline"
+               data-sw="&larr; Rudi Kwenye Ramani" data-en="&larr; Back to Map">
+                &larr; Rudi Kwenye Ramani
+            </a>
+            <div class="bg-slate-800 border border-slate-700 rounded-full p-1 flex items-center">
+                <button type="button" onclick="setLanguage('sw')" id="lang-sw"
+                        class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-600 text-white">SW</button>
+                <button type="button" onclick="setLanguage('en')" id="lang-en"
+                        class="px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-300">EN</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- TAARIFA YA UPANDE WA PILI PEKEE (KWA MTEJA NI GEREJI; KWA GEREJI NI MTEJA) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <p class="text-[11px] text-slate-400"
+                   data-sw="Mawasiliano ya Moja kwa Moja" data-en="Direct Connection">
+                    Mawasiliano ya Moja kwa Moja
+                </p>
+                <h1 class="text-lg font-black text-white">{{ peer_name }}</h1>
+                <p class="text-sm font-bold text-emerald-400">{{ peer_phone }}</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <a href="tel:{{ peer_phone }}"
+                   class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition"
+                   data-sw="Piga Simu" data-en="Phone Call">Piga Simu</a>
+                <button type="button" onclick="startCall(false)"
+                        class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition"
+                        data-sw="Ongea (Sauti)" data-en="Voice Call">Ongea (Sauti)</button>
+                <button type="button" onclick="startCall(true)"
+                        class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition"
+                        data-sw="Video Call" data-en="Video Call">Video Call</button>
+            </div>
+        </div>
+
+        <!-- ENEO LA VOICE / VIDEO CALL -->
+        <div id="call-stage" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-blue-400" id="call-mode-label"></span>
+                <button type="button" onclick="stopCall()"
+                        class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg"
+                        data-sw="Kata Simu" data-en="End Call">Kata Simu</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <video id="local-video" autoplay muted playsinline
+                       class="w-full h-52 bg-black rounded-xl object-cover border border-slate-800"></video>
+                <video id="remote-video" autoplay playsinline
+                       class="w-full h-52 bg-black rounded-xl object-cover border border-slate-800"></video>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- CHAT -->
+            <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col h-[420px]">
+                <h2 class="text-sm font-extrabold text-white border-b border-slate-800 pb-3 mb-3"
+                    data-sw="Ujumbe wa Moja kwa Moja" data-en="Live Chat">
+                    Ujumbe wa Moja kwa Moja
+                </h2>
+                <div id="messages-area" class="flex-1 overflow-y-auto space-y-2.5 text-xs pr-1"></div>
+                <div class="pt-3 border-t border-slate-800 flex gap-2">
+                    <input type="text" id="msg-input"
+                           class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                           placeholder="Andika ujumbe...">
+                    <button type="button" onclick="sendMessage()"
+                            class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs"
+                            data-sw="Tuma" data-en="Send">Tuma</button>
+                </div>
+            </div>
+
+            <!-- KUTUMA PICHA AU VIDEO YA TUKIO -->
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <h2 class="text-sm font-extrabold text-white"
+                    data-sw="Tuma Picha au Video ya Gari" data-en="Send Vehicle Photo or Video">
+                    Tuma Picha au Video ya Gari
+                </h2>
+                <p class="text-xs text-slate-400"
+                   data-sw="Chagua picha au video fupi ya tatizo la gari ili mtoa huduma aone kabla au baada ya kufika."
+                   data-en="Select a photo or short video of the vehicle issue to share with the service provider.">
+                    Chagua picha au video fupi ya tatizo la gari ili mtoa huduma aone kabla au baada ya kufika.
+                </p>
+                <form onsubmit="uploadEvidence(event)" class="space-y-3">
+                    <input type="file" id="media-input" accept="image/*,video/*" required
+                           class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white">
+                    <button type="submit"
+                            class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-3 px-4 rounded-xl text-xs transition"
+                            data-sw="Tuma Picha / Video" data-en="Upload Media">
+                        Tuma Picha / Video
+                    </button>
+                </form>
+                <p id="upload-status" class="text-xs text-emerald-400 font-semibold hidden"></p>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        const requestId = "{{ rescue_request.id }}";
+        let localStream = null;
+        let ws = null;
+
+        function setLanguage(lang) {
+            document.getElementById('html-root').setAttribute('lang', lang);
+            document.getElementById('lang-sw').className = lang === 'sw'
+                ? "px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-600 text-white"
+                : "px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-300";
+            document.getElementById('lang-en').className = lang === 'en'
+                ? "px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-600 text-white"
+                : "px-2.5 py-1 text-[11px] font-bold rounded-full text-slate-300";
+            document.getElementById('msg-input').placeholder = lang === 'sw' ? "Andika ujumbe..." : "Type a message...";
+            document.querySelectorAll('[data-sw][data-en]').forEach(el => {
+                el.innerText = el.getAttribute(lang === 'sw' ? 'data-sw' : 'data-en');
+            });
+            localStorage.setItem('okoarepair_lang', lang);
+        }
+
+        function appendBubble(sender, text, mine) {
+            const area = document.getElementById('messages-area');
+            const div = document.createElement('div');
+            div.className = mine
+                ? "bg-blue-600/25 border border-blue-500/40 rounded-xl p-3 ml-auto max-w-[85%] text-white"
+                : "bg-slate-800 border border-slate-700 rounded-xl p-3 max-w-[85%] text-slate-200";
+            div.innerHTML = `<span class="block text-[10px] font-bold text-slate-400 mb-0.5">${sender}</span><span>${text}</span>`;
+            area.appendChild(div);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function initSocket() {
+            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            ws = new WebSocket(`${proto}://${location.host}/ws/connect/${requestId}`);
+            ws.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === 'chat') {
+                    appendBubble(payload.sender || 'Partner', payload.text, false);
+                }
+            };
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if (!text) return;
+            appendBubble('Wewe', text, true);
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'chat', text }));
+            }
+            input.value = '';
+        }
+
+        async function startCall(withVideo) {
+            const lang = localStorage.getItem('okoarepair_lang') || 'sw';
+            document.getElementById('call-stage').classList.remove('hidden');
+            document.getElementById('call-mode-label').innerText = withVideo
+                ? (lang === 'sw' ? "Video Call Inaendelea..." : "Video Call Active...")
+                : (lang === 'sw' ? "Voice Call Inaendelea..." : "Voice Call Active...");
+
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+            document.getElementById('local-video').srcObject = localStream;
+        }
+
+        function stopCall() {
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            document.getElementById('call-stage').classList.add('hidden');
+        }
+
+        async function uploadEvidence(e) {
+            e.preventDefault();
+            const input = document.getElementById('media-input');
+            if (!input.files.length) return;
+            const lang = localStorage.getItem('okoarepair_lang') || 'sw';
+            const fd = new FormData();
+            fd.append('media', input.files[0]);
+
+            const res = await fetch(`/customer/upload-media/${requestId}`, { method: 'POST', body: fd });
+            if (res.ok) {
+                const statusEl = document.getElementById('upload-status');
+                statusEl.innerText = lang === 'sw'
+                    ? "Picha / video imepakiwa na kutumwa."
+                    : "Photo / video uploaded and sent.";
+                statusEl.classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setLanguage(localStorage.getItem('okoarepair_lang') || 'sw');
+            initSocket();
+        });
+    </script>
+</body>
+</html>
