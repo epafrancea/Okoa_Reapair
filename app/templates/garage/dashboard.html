@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="page-title">OkoaRepair — Garage Portal</title>
+    <title id="page-title">OkoaRepair — Portal ya Gereji</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -21,7 +21,7 @@
             <div class="flex items-center space-x-3">
                 <i class="fa-solid fa-warehouse text-2xl text-amber-400"></i>
                 <span class="text-lg sm:text-xl font-black tracking-wide">
-                    OkoaRepair <span class="text-amber-400" data-sw="Garage Portal" data-en="Garage Portal">Garage Portal</span>
+                    OkoaRepair <span class="text-amber-400" data-sw="Portal ya Gereji" data-en="Garage Portal">Portal ya Gereji</span>
                 </span>
             </div>
 
@@ -36,7 +36,7 @@
                 <button type="button" onclick="toggleTheme()" id="theme-toggle-btn"
                         class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
                     <i id="theme-icon" class="fa-solid fa-moon"></i>
-                    <span id="theme-label" data-sw="Dark Mode" data-en="Dark Mode">Dark Mode</span>
+                    <span id="theme-label" data-sw="Hali ya Giza" data-en="Dark Mode">Hali ya Giza</span>
                 </button>
 
                 <span class="bg-blue-900/80 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-blue-700/70">
@@ -62,12 +62,13 @@
                        data-sw="Hali ya Gereji" data-en="Garage Status">Hali ya Gereji</p>
                     <h3 id="garage-status-label" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center mt-1">
                         <span id="garage-status-dot" class="h-3 w-3 bg-emerald-500 rounded-full inline-block mr-2 animate-pulse"></span>
-                        <span id="garage-status-text">Online</span>
+                        <span id="garage-status-text" data-sw="Hewani" data-en="Online">Hewani</span>
                     </h3>
                 </div>
                 <button type="button" onclick="toggleStatus()" id="status-btn"
+                        data-sw="Zima" data-en="Go Offline"
                         class="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">
-                    Offline
+                    Zima
                 </button>
             </div>
 
@@ -85,7 +86,7 @@
 
             <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800">
                 <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
-                   data-sw="Zilizokamilika (SLA)" data-en="Completed (SLA)">Zilizokamilika (SLA)</p>
+                   data-sw="Zilizokamilika" data-en="Completed">Zilizokamilika</p>
                 <h3 class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                     {{ completed_jobs | length }}
                     <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">({{ completion_rate }}%)</span>
@@ -98,7 +99,7 @@
             <button type="button" onclick="switchTab('dispatch')" id="tab-btn-dispatch"
                     class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800">
                 <i class="fa-solid fa-bell mr-1.5"></i>
-                <span data-sw="Maombi Mapya" data-en="Dispatch">Maombi Mapya</span> ({{ incoming_requests | length }})
+                <span data-sw="Maombi Mapya" data-en="New Requests">Maombi Mapya</span> ({{ incoming_requests | length }})
             </button>
 
             <button type="button" onclick="switchTab('active')" id="tab-btn-active"
@@ -110,20 +111,20 @@
             <button type="button" onclick="switchTab('comm')" id="tab-btn-comm"
                     class="tab-btn relative px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
                 <i class="fa-solid fa-comments mr-1.5"></i>
-                <span data-sw="Messages & Calls" data-en="Messages & Calls">Messages & Calls</span>
+                <span data-sw="Ujumbe na Simu" data-en="Messages and Calls">Ujumbe na Simu</span>
                 <span id="comm-tab-unread-dot" class="hidden ml-1.5 inline-block w-2.5 h-2.5 rounded-full bg-[#007AFF]"></span>
             </button>
 
             <button type="button" onclick="switchTab('history')" id="tab-btn-history"
                     class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
                 <i class="fa-solid fa-chart-line mr-1.5"></i>
-                <span data-sw="Historia & SLA" data-en="History & SLA">Historia & SLA</span> ({{ completed_jobs | length }})
+                <span data-sw="Historia na Muda" data-en="History and Performance">Historia na Muda</span> ({{ completed_jobs | length }})
             </button>
 
             <button type="button" onclick="switchTab('profile')" id="tab-btn-profile"
                     class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
                 <i class="fa-solid fa-id-card mr-1.5"></i>
-                <span data-sw="Wasifu & Live GPS" data-en="Profile & Live GPS">Wasifu & Live GPS</span>
+                <span data-sw="Wasifu na Eneo" data-en="Profile and Location">Wasifu na Eneo</span>
             </button>
         </div>
 
@@ -140,13 +141,14 @@
                     <button type="button" onclick="playAlarm()"
                             class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs px-3 py-2 rounded-lg font-bold transition">
                         <i class="fa-solid fa-volume-high mr-1"></i>
-                        <span data-sw="Jaribu Alramu" data-en="Test Alarm">Jaribu Alramu</span>
+                        <span data-sw="Jaribu Kengele" data-en="Test Sound">Jaribu Kengele</span>
                     </button>
                 </div>
 
                 {% if incoming_requests %}
                     {% for req in incoming_requests %}
-                    <div class="border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-slate-800/70 p-5 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div id="dispatch-card-{{ req.incident_id }}"
+                         class="border border-blue-200 dark:border-blue-800/70 bg-blue-50/70 dark:bg-slate-800/70 p-5 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                         <div class="space-y-1.5">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="bg-blue-700 text-white text-xs px-2.5 py-0.5 rounded font-bold">INC-{{ req.incident_id }}</span>
@@ -158,7 +160,7 @@
                                 {% endif %}
                                 {% if req.requires_towing %}
                                     <span class="bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 text-xs px-2 py-0.5 rounded font-bold"
-                                          data-sw="Towing Inahitajika" data-en="Towing Required">Towing Inahitajika</span>
+                                          data-sw="Kuvuta Gari Kunahitajika" data-en="Towing Required">Kuvuta Gari Kunahitajika</span>
                                 {% endif %}
                             </div>
 
@@ -180,20 +182,23 @@
                                     {{ req.location_name or (req.latitude ~ ', ' ~ req.longitude) }}
                                 </strong>
                                 <a href="https://www.google.com/maps?q={{ req.latitude }},{{ req.longitude }}" target="_blank" rel="noopener"
-                                   class="ml-2 text-blue-600 dark:text-blue-400 underline font-semibold">
-                                    Map
+                                   class="ml-2 text-blue-600 dark:text-blue-400 underline font-semibold"
+                                   data-sw="Ramani" data-en="Map">
+                                    Ramani
                                 </a>
                                 | {{ req.created_at.strftime('%Y-%m-%d %H:%M') if req.created_at else '-' }}
                             </p>
                         </div>
 
                         <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
-                            <button type="button" onclick="respondJob({{ req.incident_id }}, 'ACCEPT')"
+                            <button type="button" id="accept-btn-{{ req.incident_id }}"
+                                    onclick="respondJob({{ req.incident_id }}, 'ACCEPT')"
                                     class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
                                 <i class="fa-solid fa-check mr-1"></i>
                                 <span data-sw="Kubali" data-en="Accept">Kubali</span>
                             </button>
-                            <button type="button" onclick="respondJob({{ req.incident_id }}, 'REJECT')"
+                            <button type="button" id="reject-btn-{{ req.incident_id }}"
+                                    onclick="respondJob({{ req.incident_id }}, 'REJECT')"
                                     class="flex-1 md:flex-none bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
                                 <i class="fa-solid fa-xmark mr-1"></i>
                                 <span data-sw="Kataa" data-en="Reject">Kataa</span>
@@ -239,8 +244,9 @@
                                     {{ job.location_name or (job.latitude ~ ', ' ~ job.longitude) }}
                                 </strong>
                                 <a href="https://www.google.com/maps?q={{ job.latitude }},{{ job.longitude }}" target="_blank" rel="noopener"
-                                   class="ml-2 text-blue-600 dark:text-blue-400 underline font-semibold">
-                                    Map
+                                   class="ml-2 text-blue-600 dark:text-blue-400 underline font-semibold"
+                                   data-sw="Ramani" data-en="Map">
+                                    Ramani
                                 </a>
                             </p>
                         </div>
@@ -249,7 +255,7 @@
                             <button type="button" onclick="openCustomerCommById({{ job.incident_id }})"
                                     class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition">
                                 <i class="fa-solid fa-comment-dots mr-1"></i>
-                                <span data-sw="Chat / Simu" data-en="Chat / Call">Chat / Simu</span>
+                                <span data-sw="Ujumbe na Simu" data-en="Chat and Call">Ujumbe na Simu</span>
                             </button>
                             {% if job.status == 'ACCEPTED' %}
                             <button type="button" onclick="respondJob({{ job.incident_id }}, 'START')"
@@ -273,13 +279,13 @@
                 {% endif %}
             </div>
 
-            <!-- TAB 3: MESSAGES & CALLS (WITH CUSTOMER) -->
+            <!-- TAB 3: MESSAGES & CALLS -->
             <div id="tab-content-comm" class="tab-content hidden">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                     <div class="lg:col-span-4 space-y-2.5">
                         <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 px-1"
-                            data-sw="Wateja Waliounganishwa (Kwa Majina)" data-en="Connected Customers (By Name)">
-                            Wateja Waliounganishwa (Kwa Majina)
+                            data-sw="Wateja Waliounganishwa" data-en="Connected Customers">
+                            Wateja Waliounganishwa
                         </h3>
 
                         <div id="garage-customers-list" class="space-y-2">
@@ -311,9 +317,9 @@
                             {% endfor %}
                         {% else %}
                             <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                                <span data-sw="Kubali ombi la mteja ili kuanzisha chumba cha chat, video, na simu na mteja husika."
-                                      data-en="Accept a customer request to open a private chat, video, and call room with that customer.">
-                                    Kubali ombi la mteja ili kuanzisha chumba cha chat, video, na simu na mteja husika.
+                                <span data-sw="Kubali ombi la mteja ili kuanzisha mazungumzo na simu."
+                                      data-en="Accept a customer request to start messaging and calling.">
+                                    Kubali ombi la mteja ili kuanzisha mazungumzo na simu.
                                 </span>
                             </div>
                         {% endif %}
@@ -330,18 +336,19 @@
                                 <div class="min-w-0">
                                     <h3 id="comm-customer-name" class="text-sm font-extrabold truncate">Mteja</h3>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <span id="comm-customer-status" class="text-slate-400 font-medium">Offline</span>
+                                        <span id="comm-customer-status" class="text-slate-400 font-medium"
+                                              data-sw="Hayupo hewani" data-en="Offline">Hayupo hewani</span>
                                         <a id="comm-customer-phone-link" href="#" class="font-bold text-emerald-600 dark:text-emerald-400"></a>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="flex items-center gap-2 shrink-0">
-                                <button type="button" onclick="openGarageCallScreen('audio')" title="Voice Call"
+                                <button type="button" onclick="openGarageCallScreen('audio')"
                                         class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white flex items-center justify-center transition">
                                     <i class="fa-solid fa-phone text-xs"></i>
                                 </button>
-                                <button type="button" onclick="openGarageCallScreen('video')" title="Video Call"
+                                <button type="button" onclick="openGarageCallScreen('video')"
                                         class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white flex items-center justify-center transition">
                                     <i class="fa-solid fa-video text-xs"></i>
                                 </button>
@@ -362,15 +369,15 @@
                         <input type="file" id="garage-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleGarageAttachment(event, 'document')">
 
                         <form onsubmit="sendGarageChatMessage(event)" class="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5 sm:gap-2">
-                            <button type="button" onclick="document.getElementById('garage-photo-input').click()" title="Photo"
+                            <button type="button" onclick="document.getElementById('garage-photo-input').click()"
                                     class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                                 <i class="fa-regular fa-image text-xs"></i>
                             </button>
-                            <button type="button" onclick="document.getElementById('garage-video-input').click()" title="Video"
+                            <button type="button" onclick="document.getElementById('garage-video-input').click()"
                                     class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-video text-xs"></i>
                             </button>
-                            <button type="button" onclick="document.getElementById('garage-doc-input').click()" title="Document"
+                            <button type="button" onclick="document.getElementById('garage-doc-input').click()"
                                     class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-paperclip text-xs"></i>
                             </button>
@@ -378,11 +385,12 @@
                             <div class="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-3.5 py-2">
                                 <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
                                 <input type="text" id="garage-chat-input"
-                                       placeholder="Message..."
+                                       data-sw="Andika ujumbe..." data-en="Type a message..."
+                                       placeholder="Andika ujumbe..."
                                        class="w-full bg-transparent text-xs sm:text-sm focus:outline-none">
                             </div>
 
-                            <button type="submit" aria-label="Send"
+                            <button type="submit"
                                     class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-arrow-up text-xs"></i>
                             </button>
@@ -391,12 +399,12 @@
                 </div>
             </div>
 
-            <!-- TAB 4: HISTORY & SLA + DYNAMIC CHARTS -->
+            <!-- TAB 4: HISTORY & CHARTS -->
             <div id="tab-content-history" class="tab-content hidden space-y-6">
                 <div class="flex flex-wrap justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3 gap-3">
                     <h2 class="text-lg font-bold"
-                        data-sw="Utendaji, SLA & Historia ya Kazi" data-en="Performance, SLA & Job History">
-                        Utendaji, SLA & Historia ya Kazi
+                        data-sw="Utendaji na Historia ya Kazi" data-en="Performance and Job History">
+                        Utendaji na Historia ya Kazi
                     </h2>
                     <button type="button" onclick="downloadHistoryCSV()"
                             class="bg-blue-700 hover:bg-blue-800 text-white text-xs px-3.5 py-2 rounded-lg font-bold transition">
@@ -408,8 +416,8 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
                         <h3 class="text-sm font-bold mb-3"
-                            data-sw="Mgawanyo wa Muda wa Kufika (ATA Bands)" data-en="Actual Time of Arrival (ATA Bands)">
-                            Mgawanyo wa Muda wa Kufika (ATA Bands)
+                            data-sw="Mgawanyo wa Muda wa Kufika" data-en="Arrival Time Distribution">
+                            Mgawanyo wa Muda wa Kufika
                         </h3>
                         <div class="h-60">
                             <canvas id="ataChart"></canvas>
@@ -418,8 +426,8 @@
 
                     <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
                         <h3 class="text-sm font-bold mb-3"
-                            data-sw="Mwenendo wa Kazi Zilizokamilika (SLA Trend)" data-en="Completed Jobs Trend (SLA)">
-                            Mwenendo wa Kazi Zilizokamilika (SLA Trend)
+                            data-sw="Mwenendo wa Kazi Zilizokamilika" data-en="Completed Jobs Trend">
+                            Mwenendo wa Kazi Zilizokamilika
                         </h3>
                         <div class="h-60">
                             <canvas id="trendChart"></canvas>
@@ -432,10 +440,10 @@
                     <table id="history-table" class="min-w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
-                                <th class="py-3 px-4">ID</th>
+                                <th class="py-3 px-4" data-sw="Namba" data-en="ID">Namba</th>
                                 <th class="py-3 px-4" data-sw="Mteja" data-en="Customer">Mteja</th>
                                 <th class="py-3 px-4" data-sw="Aina ya Tatizo" data-en="Incident Type">Aina ya Tatizo</th>
-                                <th class="py-3 px-4">Towing</th>
+                                <th class="py-3 px-4" data-sw="Kuvuta Gari" data-en="Towing">Kuvuta Gari</th>
                                 <th class="py-3 px-4" data-sw="Hali" data-en="Status">Hali</th>
                                 <th class="py-3 px-4" data-sw="Eneo" data-en="Location">Eneo</th>
                             </tr>
@@ -480,8 +488,8 @@
             <!-- TAB 5: PROFILE & LIVE GPS -->
             <div id="tab-content-profile" class="tab-content hidden space-y-4">
                 <h2 class="text-lg font-bold border-b border-slate-200 dark:border-slate-800 pb-3 mb-4"
-                    data-sw="Taarifa za Gereji & Live GPS" data-en="Garage Profile & Live GPS">
-                    Taarifa za Gereji & Live GPS
+                    data-sw="Taarifa za Gereji na Eneo" data-en="Garage Profile and Location">
+                    Taarifa za Gereji na Eneo
                 </h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div class="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -490,23 +498,25 @@
                         <p class="font-bold mt-1">{{ garage.garage_name }}</p>
                     </div>
                     <div class="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
-                        <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase">Garage ID</p>
+                        <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
+                           data-sw="Namba ya Gereji" data-en="Garage ID">Namba ya Gereji</p>
                         <p class="font-bold text-blue-600 dark:text-blue-400 mt-1">{{ garage.garage_id }}</p>
                     </div>
                     <div class="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700">
                         <p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase"
-                           data-sw="Eneo / Simu / Email" data-en="Location / Phone / Email">Eneo / Simu / Email</p>
+                           data-sw="Eneo, Simu na Barua Pepe" data-en="Location, Phone and Email">Eneo, Simu na Barua Pepe</p>
                         <p class="font-semibold mt-1">{{ garage.location }} | {{ garage.phone }} | {{ garage.email }}</p>
                     </div>
                     <div class="p-4 bg-blue-50 dark:bg-slate-800 rounded-xl border border-blue-200 dark:border-blue-800/70 flex items-center justify-between gap-3">
                         <div>
-                            <p class="text-blue-800 dark:text-blue-300 text-xs font-bold uppercase">Live GPS</p>
+                            <p class="text-blue-800 dark:text-blue-300 text-xs font-bold uppercase"
+                               data-sw="Eneo la Moja kwa Moja" data-en="Live Location">Eneo la Moja kwa Moja</p>
                             <p id="gps-coords-text" class="font-bold mt-1"
-                               data-sw="Inatafuta GPS..." data-en="Locating GPS...">Inatafuta GPS...</p>
+                               data-sw="Inatafuta eneo..." data-en="Locating...">Inatafuta eneo...</p>
                         </div>
                         <button type="button" onclick="syncLiveGarageLocation()"
                                 class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">
-                            <span data-sw="Sasisha GPS" data-en="Refresh GPS">Sasisha GPS</span>
+                            <span data-sw="Sasisha Eneo" data-en="Refresh Location">Sasisha Eneo</span>
                         </button>
                     </div>
                 </div>
@@ -515,29 +525,29 @@
         </div>
     </div>
 
-    <!-- Phone-style Message Context Menu (Copy, Star, Forward, Delete) -->
+    <!-- Message Context Menu -->
     <div id="gar-msg-menu-backdrop" onclick="closeGarMsgMenu()"
          class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]"></div>
     <div id="gar-msg-context-menu"
          class="hidden fixed z-50 w-52 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 shadow-2xl overflow-hidden text-xs font-bold">
         <button type="button" onclick="handleGarMenuAction('copy')"
                 class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
-            <span>Copy</span>
+            <span data-sw="Nakili" data-en="Copy">Nakili</span>
             <i class="fa-regular fa-copy text-slate-400"></i>
         </button>
         <button type="button" onclick="handleGarMenuAction('star')"
                 class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
-            <span id="gar-menu-star-label">Star</span>
+            <span id="gar-menu-star-label" data-sw="Weka Nyota" data-en="Star">Weka Nyota</span>
             <i class="fa-regular fa-star text-amber-400"></i>
         </button>
         <button type="button" onclick="handleGarMenuAction('forward')"
                 class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
-            <span>Forward</span>
+            <span data-sw="Sambaza" data-en="Forward">Sambaza</span>
             <i class="fa-solid fa-share text-blue-400"></i>
         </button>
         <button type="button" onclick="handleGarMenuAction('delete')"
                 class="w-full px-4 py-3 hover:bg-red-950/60 text-red-400 flex items-center justify-between">
-            <span>Delete</span>
+            <span data-sw="Futa" data-en="Delete">Futa</span>
             <i class="fa-regular fa-trash-can"></i>
         </button>
     </div>
@@ -546,7 +556,7 @@
     <div id="gar-forward-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3 text-slate-100 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold">Forward kwenda Mteja</h3>
+                <h3 class="text-sm font-extrabold" data-sw="Sambaza kwa Mteja" data-en="Forward to Customer">Sambaza kwa Mteja</h3>
                 <button type="button" onclick="document.getElementById('gar-forward-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -555,7 +565,7 @@
         </div>
     </div>
 
-    <!-- CALL / VIDEO CALL OVERLAY NA MTEJA -->
+    <!-- CALL / VIDEO CALL OVERLAY -->
     <div id="garage-call-overlay" class="hidden fixed inset-0 z-50 bg-black/95 text-white flex flex-col justify-between p-5 sm:p-8">
         <div class="flex items-center justify-between">
             <span id="garage-call-badge" class="text-xs font-bold uppercase tracking-wider text-slate-400"></span>
@@ -587,22 +597,22 @@
                 </div>
                 <button type="button" id="garage-start-call-btn" onclick="beginGarageCall()"
                         class="bg-[#007AFF] hover:bg-blue-500 text-white font-extrabold px-6 py-2.5 rounded-xl text-sm transition"
-                        data-sw="Anza Simu" data-en="Start call">
+                        data-sw="Anza Simu" data-en="Start Call">
                     Anza Simu
                 </button>
             </div>
         </div>
 
         <div class="flex items-center justify-center gap-4 pb-2">
-            <button type="button" onclick="toggleGarageCam()" title="Camera"
+            <button type="button" onclick="toggleGarageCam()"
                     class="w-12 h-12 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition">
                 <i class="fa-solid fa-video text-sm"></i>
             </button>
-            <button type="button" onclick="toggleGarageMic()" title="Mic"
+            <button type="button" onclick="toggleGarageMic()"
                     class="w-12 h-12 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center transition">
                 <i class="fa-solid fa-microphone text-sm"></i>
             </button>
-            <button type="button" onclick="endGarageCall()" title="End call"
+            <button type="button" onclick="endGarageCall()"
                     class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center transition">
                 <i class="fa-solid fa-phone-slash text-sm"></i>
             </button>
@@ -610,6 +620,71 @@
     </div>
 
     <script>
+        const UI_TEXT = {
+            sw: {
+                pageTitle: "OkoaRepair — Portal ya Gereji",
+                lightMode: "Mwanga",
+                darkMode: "Hali ya Giza",
+                online: "Hewani",
+                offline: "Zimezimwa",
+                goOffline: "Zima",
+                goOnline: "Washa",
+                confirmReject: "Una uhakika unataka kukataa ombi hili?",
+                invalidId: "Namba ya ombi si sahihi.",
+                acceptedOk: "Ombi limekubaliwa kikamilifu.",
+                rejectedOk: "Ombi limekataliwa.",
+                alreadyTaken: "Ombi hili tayari limekubaliwa na gereji nyingine.",
+                requestFailed: "Imeshindikana kutuma jibu.",
+                networkErr: "Hitilafu ya mtandao wakati wa kutuma jibu.",
+                activeNow: "Yupo hewani",
+                offlineSince: "Hayupo hewani",
+                voiceCall: "Simu ya Sauti",
+                videoCall: "Simu ya Video",
+                readyCall: "Uko tayari kuongea na mteja?",
+                calling: "Inapiga simu...",
+                chooseCustomerFirst: "Chagua mteja kwanza kabla ya kupakia faili.",
+                uploadFailed: "Imeshindwa kupakia faili.",
+                locating: "Inatafuta eneo...",
+                gpsUnsupported: "Kifaa hakiungi mkono eneo la moja kwa moja.",
+                enableLocation: "Washa ruhusa ya eneo kwenye kivinjari."
+            },
+            en: {
+                pageTitle: "OkoaRepair — Garage Portal",
+                lightMode: "Light Mode",
+                darkMode: "Dark Mode",
+                online: "Online",
+                offline: "Offline",
+                goOffline: "Go Offline",
+                goOnline: "Go Online",
+                confirmReject: "Are you sure you want to reject this request?",
+                invalidId: "Invalid request ID.",
+                acceptedOk: "Request accepted successfully.",
+                rejectedOk: "Request rejected.",
+                alreadyTaken: "This request has already been accepted by another garage.",
+                requestFailed: "Failed to submit response.",
+                networkErr: "Network error while submitting response.",
+                activeNow: "Active now",
+                offlineSince: "Offline",
+                voiceCall: "Voice Call",
+                videoCall: "Video Call",
+                readyCall: "Ready to call customer?",
+                calling: "Calling...",
+                chooseCustomerFirst: "Select a customer first before uploading a file.",
+                uploadFailed: "Failed to upload file.",
+                locating: "Locating...",
+                gpsUnsupported: "Location is not supported on this device.",
+                enableLocation: "Enable location permission in your browser."
+            }
+        };
+
+        function currentLang() {
+            return localStorage.getItem("okoarepair_lang") === "en" ? "en" : "sw";
+        }
+
+        function t(key) {
+            return UI_TEXT[currentLang()][key] || UI_TEXT.sw[key] || "";
+        }
+
         const ACTIVE_JOBS_META = {
             {% for job in active_jobs %}
             "{{ job.incident_id }}": {
@@ -687,13 +762,19 @@
         }
 
         function formatGarRelativeLastSeen(isoStr) {
-            if (!isoStr) return 'Offline';
+            if (!isoStr) return t("offlineSince");
             const dt = new Date(isoStr);
             const diffMins = Math.max(1, Math.floor((Date.now() - dt.getTime()) / 60000));
-            if (diffMins < 60) return `Active ${diffMins}m ago`;
+            if (currentLang() === "en") {
+                if (diffMins < 60) return `Active ${diffMins}m ago`;
+                const diffHrs = Math.floor(diffMins / 60);
+                if (diffHrs < 24) return `Active ${diffHrs}h ago`;
+                return `Active ${Math.floor(diffHrs / 24)}d ago`;
+            }
+            if (diffMins < 60) return `Dakika ${diffMins} zilizopita`;
             const diffHrs = Math.floor(diffMins / 60);
-            if (diffHrs < 24) return `Active ${diffHrs}h ago`;
-            return `Active ${Math.floor(diffHrs / 24)}d ago`;
+            if (diffHrs < 24) return `Saa ${diffHrs} zilizopita`;
+            return `Siku ${Math.floor(diffHrs / 24)} zilizopita`;
         }
 
         function updateGarPeerPresenceUI(roomId, online, lastSeenIso = null) {
@@ -706,7 +787,7 @@
                 const statusEl = document.getElementById('comm-customer-status');
                 if (headerDot) headerDot.classList.toggle('hidden', !online);
                 if (statusEl) {
-                    statusEl.innerText = online ? 'Active now' : formatGarRelativeLastSeen(lastSeenIso);
+                    statusEl.innerText = online ? t("activeNow") : formatGarRelativeLastSeen(lastSeenIso);
                     statusEl.className = online
                         ? "text-emerald-500 dark:text-emerald-400 font-semibold"
                         : "text-slate-400 font-medium";
@@ -726,15 +807,15 @@
             if (dark) {
                 root.classList.add("dark");
                 icon.className = "fa-solid fa-sun";
-                label.setAttribute("data-sw", "Light Mode");
-                label.setAttribute("data-en", "Light Mode");
-                label.innerText = "Light Mode";
+                label.setAttribute("data-sw", UI_TEXT.sw.lightMode);
+                label.setAttribute("data-en", UI_TEXT.en.lightMode);
+                label.innerText = t("lightMode");
             } else {
                 root.classList.remove("dark");
                 icon.className = "fa-solid fa-moon";
-                label.setAttribute("data-sw", "Dark Mode");
-                label.setAttribute("data-en", "Dark Mode");
-                label.innerText = "Dark Mode";
+                label.setAttribute("data-sw", UI_TEXT.sw.darkMode);
+                label.setAttribute("data-en", UI_TEXT.en.darkMode);
+                label.innerText = t("darkMode");
             }
             localStorage.setItem("okoarepair_theme", dark ? "dark" : "light");
             renderOrUpdateCharts();
@@ -745,28 +826,33 @@
         }
 
         function setLanguage(lang) {
-            document.getElementById("html-root").setAttribute("lang", lang);
-            document.getElementById("page-title").innerText =
-                lang === "sw" ? "OkoaRepair — Portal ya Gereji" : "OkoaRepair — Garage Portal";
+            const cleanLang = lang === "en" ? "en" : "sw";
+            localStorage.setItem("okoarepair_lang", cleanLang);
+            document.getElementById("html-root").setAttribute("lang", cleanLang);
+            document.getElementById("page-title").innerText = t("pageTitle");
 
-            document.getElementById("lang-sw").className = lang === "sw"
+            document.getElementById("lang-sw").className = cleanLang === "sw"
                 ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
                 : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
-            document.getElementById("lang-en").className = lang === "en"
+            document.getElementById("lang-en").className = cleanLang === "en"
                 ? "px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition"
                 : "px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition";
 
             document.querySelectorAll("[data-sw][data-en]").forEach(el => {
-                el.innerText = el.getAttribute(lang === "sw" ? "data-sw" : "data-en");
+                el.innerText = el.getAttribute(cleanLang === "sw" ? "data-sw" : "data-en");
             });
 
-            localStorage.setItem("okoarepair_lang", lang);
+            const chatInput = document.getElementById("garage-chat-input");
+            if (chatInput) {
+                chatInput.placeholder = chatInput.getAttribute(cleanLang === "sw" ? "data-sw" : "data-en");
+            }
+
             renderOrUpdateCharts();
         }
 
         function renderOrUpdateCharts() {
             const dark = isDarkMode();
-            const lang = localStorage.getItem("okoarepair_lang") || "sw";
+            const lang = currentLang();
             const textColor = dark ? "#E2E8F0" : "#1E293B";
             const gridColor = dark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)";
             const completedCount = {{ completed_jobs | length }};
@@ -783,7 +869,9 @@
             ataChartInstance = new Chart(ataCtx, {
                 type: "doughnut",
                 data: {
-                    labels: ["< 30 min", "30–45 min", "45–60 min", "60+ min"],
+                    labels: lang === "sw"
+                        ? ["Chini ya dk 30", "Dk 30–45", "Dk 45–60", "Zaidi ya dk 60"]
+                        : ["Under 30 min", "30–45 min", "45–60 min", "60+ min"],
                     datasets: [{
                         data: [
                             Math.max(1, completedCount),
@@ -891,9 +979,10 @@
         function formatGarCenterTimestamp(dateObj) {
             const now = new Date();
             const isToday = dateObj.toDateString() === now.toDateString();
-            const timeStr = dateObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const locale = currentLang() === "en" ? "en-US" : "sw-TZ";
+            const timeStr = dateObj.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
             if (isToday) return timeStr;
-            const dayStr = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+            const dayStr = dateObj.toLocaleDateString(locale, { weekday: 'short' });
             return `${dayStr} ${timeStr}`;
         }
 
@@ -912,7 +1001,12 @@
             event.stopPropagation();
             selectedGarBubbleCtx = ctx;
             const isStarred = ctx.msgId && starredGarMsgIds.has(String(ctx.msgId));
-            document.getElementById('gar-menu-star-label').innerText = isStarred ? 'Unstar' : 'Star';
+            const starLabel = document.getElementById('gar-menu-star-label');
+            if (currentLang() === "en") {
+                starLabel.innerText = isStarred ? "Unstar" : "Star";
+            } else {
+                starLabel.innerText = isStarred ? "Ondoa Nyota" : "Weka Nyota";
+            }
 
             const menu = document.getElementById('gar-msg-context-menu');
             const backdrop = document.getElementById('gar-msg-menu-backdrop');
@@ -1086,6 +1180,12 @@
 
             sock.onmessage = (event) => {
                 const payload = JSON.parse(event.data);
+                if (payload.type === "incident_taken") {
+                    const takenId = String(payload.incident_id);
+                    const card = document.getElementById(`dispatch-card-${takenId}`);
+                    if (card) card.remove();
+                    return;
+                }
                 if (payload.type === "presence") {
                     updateGarPeerPresenceUI(idStr, Boolean(payload.online), payload.last_seen);
                     return;
@@ -1157,7 +1257,7 @@
             const file = event.target.files[0];
             if (!file) return;
             if (!activeRoomId) {
-                alert("Chagua mteja kwanza kabla ya kupakia faili.");
+                alert(t("chooseCustomerFirst"));
                 return;
             }
             const fd = new FormData();
@@ -1168,7 +1268,7 @@
                 body: fd
             });
             if (!res.ok) {
-                alert("Imeshindwa kupakia faili.");
+                alert(t("uploadFailed"));
                 return;
             }
             const uploaded = await res.json();
@@ -1296,12 +1396,9 @@
 
         function openGarageCallScreen(mode) {
             garageCallMode = mode;
-            const lang = localStorage.getItem("okoarepair_lang") || "sw";
             document.getElementById("garage-call-target").innerText = activeCustomerName || "Mteja";
-            document.getElementById("garage-call-badge").innerText = mode === "video" ? "VIDEO CALL" : "VOICE CALL";
-            document.getElementById("garage-call-status").innerText = lang === "sw"
-                ? "Uko tayari kuongea na mteja?"
-                : "Ready to call customer?";
+            document.getElementById("garage-call-badge").innerText = mode === "video" ? t("videoCall") : t("voiceCall");
+            document.getElementById("garage-call-status").innerText = t("readyCall");
             document.getElementById("garage-start-call-btn").classList.remove("hidden");
 
             const videoPanel = document.getElementById("garage-video-panel");
@@ -1323,9 +1420,8 @@
         }
 
         async function beginGarageCall() {
-            const lang = localStorage.getItem("okoarepair_lang") || "sw";
             document.getElementById("garage-start-call-btn").classList.add("hidden");
-            document.getElementById("garage-call-status").innerText = lang === "sw" ? "Inapiga simu..." : "Calling...";
+            document.getElementById("garage-call-status").innerText = t("calling");
             garageCallStream = await navigator.mediaDevices.getUserMedia({
                 audio: true,
                 video: garageCallMode === "video"
@@ -1374,15 +1470,16 @@
 
         function syncLiveGarageLocation() {
             const gpsText = document.getElementById("gps-coords-text");
+            if (gpsText) gpsText.innerText = t("locating");
             if (!navigator.geolocation) {
-                if (gpsText) gpsText.innerText = "GPS not supported";
+                if (gpsText) gpsText.innerText = t("gpsUnsupported");
                 return;
             }
             navigator.geolocation.getCurrentPosition(
                 async (pos) => {
                     const lat = pos.coords.latitude;
                     const lng = pos.coords.longitude;
-                    if (gpsText) gpsText.innerText = `Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)} (Live)`;
+                    if (gpsText) gpsText.innerText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
                     try {
                         await fetch("/garage/update-location", {
                             method: "POST",
@@ -1393,7 +1490,7 @@
                     } catch (e) {}
                 },
                 () => {
-                    if (gpsText) gpsText.innerText = "Enable browser location";
+                    if (gpsText) gpsText.innerText = t("enableLocation");
                 },
                 { enableHighAccuracy: true, timeout: 5000 }
             );
@@ -1402,12 +1499,17 @@
         async function respondJob(incidentId, action) {
             const cleanId = Number(incidentId);
             if (!cleanId) {
-                alert("Incident ID si sahihi.");
+                alert(t("invalidId"));
                 return;
             }
-            if (action === "REJECT" && !confirm("Una uhakika unataka kukataa ombi hili?")) {
+            if (action === "REJECT" && !confirm(t("confirmReject"))) {
                 return;
             }
+
+            const acceptBtn = document.getElementById(`accept-btn-${cleanId}`);
+            const rejectBtn = document.getElementById(`reject-btn-${cleanId}`);
+            if (acceptBtn) acceptBtn.disabled = true;
+            if (rejectBtn) rejectBtn.disabled = true;
 
             try {
                 const res = await fetch(`/garage/requests/${cleanId}/respond`, {
@@ -1417,7 +1519,7 @@
                         "Content-Type": "application/json",
                         "Accept": "application/json"
                     },
-                    body: JSON.stringify({ action })
+                    body: JSON.stringify({ action, lang: currentLang() })
                 });
 
                 const contentType = res.headers.get("content-type") || "";
@@ -1428,17 +1530,27 @@
                 if (res.ok) {
                     if (action === "ACCEPT") {
                         localStorage.setItem("okoarepair_open_comm_room", String(data.incident_id || cleanId));
+                        alert(data.message || t("acceptedOk"));
+                    } else if (action === "REJECT") {
+                        alert(data.message || t("rejectedOk"));
+                    } else {
+                        alert(data.message || t("acceptedOk"));
                     }
-                    alert(data.message || "Imefanikiwa.");
+                    window.location.reload();
+                } else if (res.status === 409) {
+                    const card = document.getElementById(`dispatch-card-${cleanId}`);
+                    if (card) card.remove();
+                    alert(data.detail || t("alreadyTaken"));
                     window.location.reload();
                 } else {
-                    const errMsg = data.detail || data.message || `Imeshindikana (HTTP ${res.status}).`;
-                    console.error("respondJob failed:", res.status, data);
-                    alert(errMsg);
+                    if (acceptBtn) acceptBtn.disabled = false;
+                    if (rejectBtn) rejectBtn.disabled = false;
+                    alert(data.detail || data.message || t("requestFailed"));
                 }
             } catch (err) {
-                console.error("Network error in respondJob:", err);
-                alert("Hitilafu ya mtandao au route haipatikani wakati wa kutuma jibu.");
+                if (acceptBtn) acceptBtn.disabled = false;
+                if (rejectBtn) rejectBtn.disabled = false;
+                alert(t("networkErr"));
             }
         }
 
@@ -1447,18 +1559,27 @@
             const statusText = document.getElementById("garage-status-text");
             const statusLabel = document.getElementById("garage-status-label");
             const statusDot = document.getElementById("garage-status-dot");
+            const isCurrentlyOnline = statusDot.className.includes("bg-emerald-500");
 
-            if (btn.innerText.includes("Offline")) {
-                statusText.innerText = "Offline";
+            if (isCurrentlyOnline) {
+                statusText.setAttribute("data-sw", UI_TEXT.sw.offline);
+                statusText.setAttribute("data-en", UI_TEXT.en.offline);
+                statusText.innerText = t("offline");
                 statusLabel.className = "text-lg font-bold text-red-600 dark:text-red-400 flex items-center mt-1";
                 statusDot.className = "h-3 w-3 bg-red-500 rounded-full inline-block mr-2";
-                btn.innerText = "Online";
+                btn.setAttribute("data-sw", UI_TEXT.sw.goOnline);
+                btn.setAttribute("data-en", UI_TEXT.en.goOnline);
+                btn.innerText = t("goOnline");
                 btn.className = "bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition";
             } else {
-                statusText.innerText = "Online";
+                statusText.setAttribute("data-sw", UI_TEXT.sw.online);
+                statusText.setAttribute("data-en", UI_TEXT.en.online);
+                statusText.innerText = t("online");
                 statusLabel.className = "text-lg font-bold text-emerald-600 dark:text-emerald-400 flex items-center mt-1";
                 statusDot.className = "h-3 w-3 bg-emerald-500 rounded-full inline-block mr-2 animate-pulse";
-                btn.innerText = "Offline";
+                btn.setAttribute("data-sw", UI_TEXT.sw.goOffline);
+                btn.setAttribute("data-en", UI_TEXT.en.goOffline);
+                btn.innerText = t("goOffline");
                 btn.className = "bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition";
             }
         }
@@ -1476,14 +1597,14 @@
             const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
-            link.download = "garage_sla_history.csv";
+            link.download = "garage_history.csv";
             link.click();
         }
 
         window.addEventListener("DOMContentLoaded", () => {
             const savedTheme = localStorage.getItem("okoarepair_theme") || "dark";
             applyTheme(savedTheme === "dark");
-            setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
+            setLanguage(currentLang());
             syncLiveGarageLocation();
             document.querySelectorAll(".place-label").forEach(el => {
                 resolvePlaceName(el.getAttribute("data-lat"), el.getAttribute("data-lng"), el);
