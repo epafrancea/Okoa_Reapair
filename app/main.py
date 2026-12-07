@@ -6,6 +6,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import text
 
 # Pakia .env kabla ya ku-import models na routers ili os.getenv() isome thamani sahihi
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
@@ -26,10 +27,23 @@ app = FastAPI(
 )
 
 
+def ensure_schema_columns() -> None:
+    """Huongeza safu mpya zinazohitajika kwenye majedwali yaliyopo kama hazipo."""
+    statements = [
+        "ALTER TABLE garages ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;",
+        "ALTER TABLE garages ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;",
+    ]
+    with engine.begin() as conn:
+        for stmt in statements:
+            conn.execute(text(stmt))
+
+
 @app.on_event("startup")
 def startup_db_client():
     # Hutengeneza tables zote zilizo-importiwa juu ikiwemo chat_messages
     Base.metadata.create_all(bind=engine)
+    # Huhakikisha safu mpya zipo kwenye jedwali la garages
+    ensure_schema_columns()
 
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
