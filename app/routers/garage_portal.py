@@ -1,6 +1,7 @@
-from datetime import datetime
-from typing import Optional
 import os
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -9,12 +10,13 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.chat_message import ChatMessage
 from app.models.incident import Incident
-from app.models.user import GarageModel
+from app.models.user import CustomerModel, GarageModel
+from app.routers.ws_chat import manager
 
 router = APIRouter(prefix="/garage", tags=["Garage Portal"])
 templates = Jinja2Templates(directory="app/templates")
-
 
 SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-secret-key-change-in-prod")
 ALGORITHM = "HS256"
@@ -50,6 +52,61 @@ def get_current_garage(
         raise HTTPException(status_code=401, detail="Session imeisha, tafadhali ingia tena.")
 
 
+def _serialize_incidents(db: Session, incidents: List[Incident]) -> List[Dict[str, Any]]:
+    if not incidents:
+        return []
+
+    customer_ids = {inc.customer_id for inc in incidents if getattr(inc, "customer_id", None) is not None}
+    customers_map: Dict[int, CustomerModel] = {}
+    if customer_ids:
+        rows = db.query(CustomerModel).filter(CustomerModel.id.in_(customer_ids)).all()
+        customers_map = {c.id: c for c in rows}
+
+    serialized: List[Dict[str, Any]] = []
+    for inc in incidents:
+        cust = customers_map.get(getattr(inc, "customer_id", None))
+        registered_name = (
+            getattr(cust, "full_name", None)
+            or getattr(inc, "customer_name", None)
+            or "Mteja"
+        )
+        customer_phone = (
+            getattr(cust, "phone", None)
+            or getattr(inc, "customer_phone", None)
+            or ""
+        )
+
+        photo_url = getattr(inc, "photo_url", None) or getattr(inc, "photo_path", None)
+        video_url = getattr(inc, "video_url", None) or getattr(inc, "video_path", None)
+        media_path = getattr(inc, "media_path", None)
+        if not photo_url and not video_url and media_path:
+            lowered = str(media_path).lower()
+            if lowered.endswith((".mp4", ".mov", ".webm", ".mkv", ".avi")):
+                video_url = media_path
+            else:
+                photo_url = media_path
+
+        serialized.append({
+            "id": inc.id,
+            "incident_id": inc.id,
+            "customer_id": inc.customer_id,
+            "customer_name": registered_name,
+            "customer_phone": customer_phone,
+            "incident_type": getattr(inc, "incident_type", "Dharura"),
+            "problem_description": getattr(inc, "problem_description", ""),
+            "requires_towing": bool(getattr(inc, "requires_towing", False)),
+            "location_name": getattr(inc, "location_name", None),
+            "latitude": getattr(inc, "latitude", None),
+            "longitude": getattr(inc, "longitude", None),
+            "status": inc.status,
+            "photo_url": photo_url,
+            "video_url": video_url,
+            "created_at": getattr(inc, "created_at", None),
+        })
+
+    return serialized
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 async def garage_dashboard(
     request: Request,
@@ -68,16 +125,14 @@ async def garage_dashboard(
     if not garage:
         return RedirectResponse(url="/auth/login?error=Tafadhali ingia kama gereji.", status_code=303)
 
-    # 1. Maombi mapya (PENDING na bado hayajachukuliwa na gereji)
-    incoming_requests = (
+    incoming_raw = (
         db.query(Incident)
         .filter(Incident.status == "PENDING", Incident.garage_id.is_(None))
         .order_by(Incident.created_at.desc())
         .all()
     )
 
-    # 2. Kazi zinazoendelea za gereji hii pekee
-    active_jobs = (
+    active_raw = (
         db.query(Incident)
         .filter(
             Incident.garage_id == garage.id,
@@ -87,8 +142,7 @@ async def garage_dashboard(
         .all()
     )
 
-    # 3. Historia ya kazi zilizokamilika za gereji hii pekee
-    completed_jobs = (
+    completed_raw = (
         db.query(Incident)
         .filter(
             Incident.garage_id == garage.id,
@@ -97,6 +151,10 @@ async def garage_dashboard(
         .order_by(Incident.created_at.desc())
         .all()
     )
+
+    incoming_requests = _serialize_incidents(db, incoming_raw)
+    active_jobs = _serialize_incidents(db, active_raw)
+    completed_jobs = _serialize_incidents(db, completed_raw)
 
     total_handled = len(active_jobs) + len(completed_jobs)
     completion_rate = round((len(completed_jobs) / total_handled) * 100, 1) if total_handled > 0 else 0.0
@@ -122,7 +180,7 @@ async def respond_to_request(
     db: Session = Depends(get_db),
     garage: GarageModel = Depends(get_current_garage),
 ):
-    incident = db.query(Incident).filter(Incident.incident_id == incident_id).first()
+    incident = db.query(Incident).filter(Incident.id == incident_id).first()
     if not incident:
         raise HTTPException(status_code=404, detail="Ombi halikupatikana.")
 
@@ -137,7 +195,82 @@ async def respond_to_request(
         incident.garage_id = garage.id
         incident.status = "ACCEPTED"
         db.commit()
-        return {"status": "success", "message": "Ombi limekubaliwa na kuhamishiwa Kazi Zinazoendelea."}
+        db.refresh(incident)
+
+        customer = db.query(CustomerModel).filter(CustomerModel.id == incident.customer_id).first()
+        customer_name = (
+            getattr(customer, "full_name", None)
+            or getattr(incident, "customer_name", None)
+            or "Mteja"
+        )
+        customer_phone = (
+            getattr(customer, "phone", None)
+            or getattr(incident, "customer_phone", None)
+            or ""
+        )
+        photo_url = getattr(incident, "photo_url", None) or getattr(incident, "photo_path", None)
+        video_url = getattr(incident, "video_url", None) or getattr(incident, "video_path", None)
+        media_path = getattr(incident, "media_path", None)
+        if not photo_url and not video_url and media_path:
+            if str(media_path).lower().endswith((".mp4", ".mov", ".webm", ".mkv", ".avi")):
+                video_url = media_path
+            else:
+                photo_url = media_path
+
+        existing_first = (
+            db.query(ChatMessage)
+            .filter(
+                ChatMessage.incident_id == incident.id,
+                ChatMessage.sender_role == "customer",
+            )
+            .first()
+        )
+        if not existing_first:
+            att_url = video_url or photo_url
+            att_kind = "video" if video_url else ("image" if photo_url else None)
+            att_name = os.path.basename(att_url) if att_url else None
+            first_msg = ChatMessage(
+                room_id=str(incident.id),
+                incident_id=incident.id,
+                sender_role="customer",
+                sender_name=customer_name,
+                text=(
+                    getattr(incident, "problem_description", None)
+                    or getattr(incident, "incident_type", None)
+                    or "Ombi la msaada"
+                ),
+                attachment_url=att_url,
+                attachment_kind=att_kind,
+                attachment_name=att_name,
+                deleted_by_customer=False,
+                deleted_by_garage=False,
+                created_at=getattr(incident, "created_at", None) or datetime.utcnow(),
+            )
+            db.add(first_msg)
+            db.commit()
+
+        await manager.broadcast_room(
+            incident.id,
+            {
+                "type": "accepted",
+                "status": "ACCEPTED",
+                "request_id": incident.id,
+                "garage_name": garage.garage_name,
+                "garage_phone": garage.phone,
+                "customer_name": customer_name,
+                "video_url": video_url,
+                "photo_url": photo_url,
+            },
+        )
+        return {
+            "status": "success",
+            "message": "Ombi limekubaliwa na kuhamishiwa Kazi Zinazoendelea.",
+            "incident_id": incident.id,
+            "customer_name": customer_name,
+            "customer_phone": customer_phone,
+            "video_url": video_url,
+            "photo_url": photo_url,
+        }
 
     if action == "REJECT":
         return {"status": "success", "message": "Ombi limekataliwa kwa gereji yako."}
@@ -162,7 +295,10 @@ async def respond_to_request(
 @router.post("/update-location")
 async def update_live_location(
     payload: LiveLocationPayload,
+    db: Session = Depends(get_db),
     garage: GarageModel = Depends(get_current_garage),
 ):
-    print(f"[LIVE GPS] Garage {garage.garage_id} ({garage.garage_name}) -> ({payload.latitude}, {payload.longitude})")
+    garage.latitude = payload.latitude
+    garage.longitude = payload.longitude
+    db.commit()
     return {"status": "success", "latitude": payload.latitude, "longitude": payload.longitude}

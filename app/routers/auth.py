@@ -24,7 +24,6 @@ ALGORITHM = "HS256"
 AUTH_COOKIE_NAME = "okoa_auth_token"
 PBKDF2_ITERATIONS = 100_000
 
-# Hifadhi ya muda ya verification codes wakati wa reset password
 RESET_CODES: Dict[str, Tuple[str, datetime]] = {}
 
 
@@ -70,10 +69,6 @@ def _parse_coord(value: Optional[str]) -> Optional[float]:
 
 
 def find_account_by_identifier(db: Session, identifier: str) -> Optional[Tuple[object, str]]:
-    """
-    Hutambua akaunti (Garage, Insurer, au Customer) kwa kutumia email, code/ID, au phone.
-    Inarudisha (account_obj, role) au None kama haipo.
-    """
     cleaned = (identifier or "").strip()
     if not cleaned:
         return None
@@ -125,7 +120,6 @@ def create_access_token(user_id: int, role: str) -> str:
     )
 
 
-# Ukurasa wa Login (GET /auth/login)
 @router.get("/auth/login", response_class=HTMLResponse)
 async def login_page(request: Request, error: Optional[str] = None):
     return templates.TemplateResponse(
@@ -135,7 +129,6 @@ async def login_page(request: Request, error: Optional[str] = None):
     )
 
 
-# Ukurasa wa Usajili wa Gereji (GET /garage/register)
 @router.get("/garage/register", response_class=HTMLResponse)
 async def garage_register_page(request: Request, error: Optional[str] = None):
     return templates.TemplateResponse(
@@ -145,7 +138,6 @@ async def garage_register_page(request: Request, error: Optional[str] = None):
     )
 
 
-# Ukurasa wa Usajili wa Kampuni ya Bima (GET /insurer/register)
 @router.get("/insurer/register", response_class=HTMLResponse)
 async def insurer_register_page(request: Request, error: Optional[str] = None):
     return templates.TemplateResponse(
@@ -155,7 +147,6 @@ async def insurer_register_page(request: Request, error: Optional[str] = None):
     )
 
 
-# Kusindika Login na Kutambua Role (POST /auth/login)
 @router.post("/auth/login", response_class=HTMLResponse)
 async def login_process(
     request: Request,
@@ -215,7 +206,6 @@ async def login_process(
     return redirect
 
 
-# Kutuma Verification Code ya Reset Password (POST /auth/send-reset-code)
 @router.post("/auth/send-reset-code")
 async def send_reset_code(email: str = Form(...), db: Session = Depends(get_db)):
     clean_email = (email or "").strip().lower()
@@ -232,7 +222,6 @@ async def send_reset_code(email: str = Form(...), db: Session = Depends(get_db))
     return {"status": "success", "message": "Code imetumwa.", "code_preview": code}
 
 
-# Kubadili Nenosiri Kwenye Reset Password (POST /auth/reset-password)
 @router.post("/auth/reset-password")
 async def reset_password_process(
     email: str = Form(...),
@@ -261,7 +250,6 @@ async def reset_password_process(
     return {"status": "success", "message": "Nenosiri limesasishwa kikamilifu."}
 
 
-# Mchakato wa Usajili wa Gereji pamoja na GPS na Hashing (POST /garage/register-process)
 @router.post("/garage/register-process")
 async def garage_register_process(
     request: Request,
@@ -308,6 +296,8 @@ async def garage_register_process(
             email=clean_email,
             phone=clean_phone,
             location=location.strip(),
+            latitude=lat_val,
+            longitude=lng_val,
             password=hashed_pwd,
             status="APPROVED",
         )
@@ -334,7 +324,6 @@ async def garage_register_process(
         raise HTTPException(status_code=500, detail=f"Hitilafu wakati wa kuhifadhi: {str(e)}")
 
 
-# Mchakato wa Usajili wa Kampuni ya Bima -> Status PENDING hadi Admin aithibitishe (POST /insurer/register-process)
 @router.post("/insurer/register-process", response_class=HTMLResponse)
 async def insurer_register_process(
     request: Request,

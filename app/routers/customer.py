@@ -4,7 +4,7 @@ import smtplib
 import uuid
 from datetime import datetime, timedelta
 from email.message import EmailMessage
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -72,6 +72,53 @@ def _save_file_to_disk(file: Optional[UploadFile], prefix: str) -> Optional[str]
     with open(save_path, "wb") as f:
         f.write(content)
     return f"/static/uploads/incidents/{filename}"
+
+
+def _build_accepted_incidents_payload(db: Session, customer_id: int) -> List[Dict[str, Any]]:
+    rows = (
+        db.query(RescueRequestModel)
+        .filter(
+            RescueRequestModel.customer_id == customer_id,
+            RescueRequestModel.garage_id.isnot(None),
+            RescueRequestModel.status.in_(["ACCEPTED", "IN_PROGRESS", "COMPLETED"]),
+        )
+        .order_by(RescueRequestModel.created_at.desc(), RescueRequestModel.id.desc())
+        .all()
+    )
+    if not rows:
+        return []
+
+    garage_ids = {r.garage_id for r in rows if r.garage_id is not None}
+    garages_map: Dict[int, GarageModel] = {}
+    if garage_ids:
+        g_rows = db.query(GarageModel).filter(GarageModel.id.in_(garage_ids)).all()
+        garages_map = {g.id: g for g in g_rows}
+
+    payload: List[Dict[str, Any]] = []
+    for inc in rows:
+        g = garages_map.get(inc.garage_id)
+        photo_url = getattr(inc, "photo_url", None) or getattr(inc, "photo_path", None)
+        video_url = getattr(inc, "video_url", None) or getattr(inc, "video_path", None)
+        media_path = getattr(inc, "media_path", None)
+        if not photo_url and not video_url and media_path:
+            lowered = str(media_path).lower()
+            if lowered.endswith((".mp4", ".mov", ".webm", ".mkv", ".avi")):
+                video_url = media_path
+            else:
+                photo_url = media_path
+
+        payload.append({
+            "id": inc.id,
+            "garage_id": inc.garage_id,
+            "garage_name": (g.garage_name if g else None) or "Garage",
+            "garage_phone": (g.phone if g else None) or "",
+            "status": inc.status,
+            "incident_type": getattr(inc, "incident_type", "Dharura"),
+            "problem_description": getattr(inc, "problem_description", "") or "",
+            "photo_url": photo_url or "",
+            "video_url": video_url or "",
+        })
+    return payload
 
 
 def send_reset_code_email(to_email: str, code: str) -> None:
@@ -319,12 +366,17 @@ def report_form_page(request: Request, db: Session = Depends(get_db)):
         .order_by(InsurerModel.company_name.asc())
         .all()
     )
+    accepted_incidents = _build_accepted_incidents_payload(db, customer.id)
+    latest_accepted_id = accepted_incidents[0]["id"] if accepted_incidents else None
+
     return templates.TemplateResponse(
         request=request,
         name="customer/report.html",
         context={
             "customer": customer,
             "insurers": approved_insurers,
+            "accepted_incidents": accepted_incidents,
+            "latest_accepted_id": latest_accepted_id,
         },
     )
 
@@ -390,12 +442,16 @@ async def create_rescue_request(
             selected_insurer_id = ins_obj.id
             selected_insurer_name = ins_obj.company_name
 
+    garage_obj = None
+    if garage_id and int(garage_id) > 0:
+        garage_obj = db.query(GarageModel).filter(GarageModel.id == int(garage_id)).first()
+
     photo_url = _save_file_to_disk(photo, "img")
     video_url = _save_file_to_disk(video, "vid")
 
     req_obj = RescueRequestModel(
         customer_id=customer.id,
-        garage_id=int(garage_id) if garage_id and int(garage_id) > 0 else None,
+        garage_id=garage_obj.id if garage_obj else None,
         insurer_id=selected_insurer_id,
         insurer_name=selected_insurer_name,
         policy_number=(policy_number or "").strip().upper() or None,
@@ -416,7 +472,10 @@ async def create_rescue_request(
     return {
         "status": "success",
         "request_id": req_obj.id,
+        "request_status": req_obj.status,
         "req_status": req_obj.status,
+        "garage_name": garage_obj.garage_name if garage_obj else "",
+        "garage_phone": garage_obj.phone if garage_obj else "",
         "insurer_name": selected_insurer_name,
         "photo_url": photo_url,
         "video_url": video_url,
