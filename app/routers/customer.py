@@ -147,8 +147,40 @@ def send_reset_code_email(to_email: str, code: str) -> None:
         server.send_message(msg)
 
 
+# --- PUBLIC LANDING PAGES ---
+
+@router.get("/", response_class=HTMLResponse)
+@router.get("/customer/home", response_class=HTMLResponse)
+def customer_home_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/home.html",
+        context={},
+    )
+
+
+@router.get("/customer/services", response_class=HTMLResponse)
+def customer_services_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/services.html",
+        context={},
+    )
+
+
+@router.get("/customer/about", response_class=HTMLResponse)
+def customer_about_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/about.html",
+        context={},
+    )
+
+
+# --- AUTHENTICATION (REGISTER, LOGIN, LOGOUT, PASSWORD RESET) ---
+
 @router.get("/customer/register", response_class=HTMLResponse)
-def register_page(request: Request, next: str = "/customer/report-form"):
+def register_page(request: Request, next: str = "/customer/dashboard"):
     return templates.TemplateResponse(
         request=request,
         name="customer/register.html",
@@ -164,7 +196,7 @@ def register_customer(
     phone: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
-    next_url: str = Form("/customer/report-form"),
+    next_url: str = Form("/customer/dashboard"),
     db: Session = Depends(get_db),
 ):
     clean_phone = phone.strip()
@@ -192,7 +224,7 @@ def register_customer(
     db.refresh(customer)
 
     token = create_access_token(customer.id)
-    redirect = RedirectResponse(url=next_url, status_code=303)
+    redirect = RedirectResponse(url=next_url or "/customer/dashboard", status_code=303)
     redirect.set_cookie(
         key=COOKIE_NAME,
         value=token,
@@ -203,8 +235,9 @@ def register_customer(
     return redirect
 
 
+@router.get("/auth/login", response_class=HTMLResponse)
 @router.get("/customer/login", response_class=HTMLResponse)
-def login_page(request: Request, next: str = "/customer/report-form"):
+def login_page(request: Request, next: str = "/customer/dashboard"):
     return templates.TemplateResponse(
         request=request,
         name="auth/login.html",
@@ -212,12 +245,13 @@ def login_page(request: Request, next: str = "/customer/report-form"):
     )
 
 
+@router.post("/auth/login", response_class=HTMLResponse)
 @router.post("/customer/login", response_class=HTMLResponse)
 def login_customer(
     request: Request,
     phone: str = Form(...),
     password: str = Form(...),
-    next_url: str = Form("/customer/report-form"),
+    next_url: str = Form("/customer/dashboard"),
     db: Session = Depends(get_db),
 ):
     identifier = phone.strip()
@@ -241,7 +275,7 @@ def login_customer(
         db.commit()
 
     token = create_access_token(customer.id)
-    redirect = RedirectResponse(url=next_url, status_code=303)
+    redirect = RedirectResponse(url=next_url or "/customer/dashboard", status_code=303)
     redirect.set_cookie(
         key=COOKIE_NAME,
         value=token,
@@ -354,11 +388,14 @@ def reset_password_submit(
     return RedirectResponse(url="/customer/login", status_code=303)
 
 
+# --- CUSTOMER DASHBOARD & REPORT PORTAL ---
+
+@router.get("/customer/dashboard", response_class=HTMLResponse)
 @router.get("/customer/report-form", response_class=HTMLResponse)
 def report_form_page(request: Request, db: Session = Depends(get_db)):
     customer = get_current_customer(request, db)
     if not customer:
-        return RedirectResponse(url="/customer/login?next=/customer/report-form", status_code=303)
+        return RedirectResponse(url="/customer/login?next=/customer/dashboard", status_code=303)
 
     approved_insurers = (
         db.query(InsurerModel)
@@ -368,6 +405,7 @@ def report_form_page(request: Request, db: Session = Depends(get_db)):
     )
     accepted_incidents = _build_accepted_incidents_payload(db, customer.id)
     latest_accepted_id = accepted_incidents[0]["id"] if accepted_incidents else None
+    care_phone = os.getenv("CUSTOMER_CARE_PHONE", "+255710681706")
 
     return templates.TemplateResponse(
         request=request,
@@ -377,9 +415,36 @@ def report_form_page(request: Request, db: Session = Depends(get_db)):
             "insurers": approved_insurers,
             "accepted_incidents": accepted_incidents,
             "latest_accepted_id": latest_accepted_id,
+            "care_phone": care_phone,
         },
     )
 
+
+@router.get("/customer/messages", response_class=HTMLResponse)
+def customer_messages_page(
+    request: Request,
+    incident_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+):
+    customer = get_current_customer(request, db)
+    if not customer:
+        return RedirectResponse(url="/customer/login?next=/customer/messages", status_code=303)
+
+    accepted_incidents = _build_accepted_incidents_payload(db, customer.id)
+    initial_id = incident_id or (accepted_incidents[0]["id"] if accepted_incidents else None)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/messages.html",
+        context={
+            "customer": customer,
+            "accepted_incidents": accepted_incidents,
+            "initial_incident_id": initial_id,
+        },
+    )
+
+
+# --- GARAGE DISCOVERY, REQUESTS, INSURANCE & STATUS ---
 
 @router.get("/customer/nearby-garages")
 def get_nearby_garages(lat: float, lng: float, db: Session = Depends(get_db)):
@@ -482,6 +547,70 @@ async def create_rescue_request(
     }
 
 
+@router.post("/customer/submit-insurer-claim")
+async def submit_insurer_claim(request: Request, db: Session = Depends(get_db)):
+    customer = get_current_customer(request, db)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Tafadhali ingia kwenye akaunti kwanza.")
+
+    data = await request.json()
+    insurer_name_raw = (data.get("insurer_name") or "").strip()
+    policy_number = (data.get("policy_number") or "").strip().upper()
+    vehicle_info = (data.get("vehicle_info") or "").strip().upper()
+    garage_id = int(data["garage_id"]) if data.get("garage_id") else None
+    latitude = float(data.get("latitude", -6.7924))
+    longitude = float(data.get("longitude", 39.2083))
+
+    if not insurer_name_raw or not policy_number or not vehicle_info:
+        raise HTTPException(status_code=400, detail="Jaza taarifa zote za bima na gari.")
+
+    matched_insurer = (
+        db.query(InsurerModel)
+        .filter(InsurerModel.company_name.ilike(f"%{insurer_name_raw}%"))
+        .first()
+    )
+
+    latest_inc = (
+        db.query(RescueRequestModel)
+        .filter(RescueRequestModel.customer_id == customer.id)
+        .order_by(RescueRequestModel.created_at.desc(), RescueRequestModel.id.desc())
+        .first()
+    )
+
+    if latest_inc and not latest_inc.policy_number:
+        latest_inc.insurer_id = matched_insurer.id if matched_insurer else None
+        latest_inc.insurer_name = matched_insurer.company_name if matched_insurer else insurer_name_raw
+        latest_inc.policy_number = policy_number
+        latest_inc.vehicle_plate = vehicle_info
+        db.commit()
+    else:
+        new_inc = RescueRequestModel(
+            customer_id=customer.id,
+            garage_id=garage_id,
+            insurer_id=matched_insurer.id if matched_insurer else None,
+            insurer_name=matched_insurer.company_name if matched_insurer else insurer_name_raw,
+            policy_number=policy_number,
+            vehicle_plate=vehicle_info,
+            incident_type="Bima / Insurance",
+            problem_description=f"Taarifa za bima: {vehicle_info} ({policy_number})",
+            latitude=latitude,
+            longitude=longitude,
+            status="PENDING",
+        )
+        db.add(new_inc)
+        db.commit()
+
+    return {
+        "status": "success",
+        "matched": bool(matched_insurer),
+        "message": (
+            f"Taarifa zimeunganishwa na {matched_insurer.company_name}."
+            if matched_insurer
+            else "Taarifa za bima zimehifadhiwa."
+        ),
+    }
+
+
 @router.get("/customer/request-status/{request_id}")
 def get_request_status(request_id: int, request: Request, db: Session = Depends(get_db)):
     customer = get_current_customer(request, db)
@@ -518,7 +647,7 @@ def customer_connect_page(request_id: int, request: Request, db: Session = Depen
         .first()
     )
     if not req_obj or req_obj.status != "ACCEPTED":
-        return RedirectResponse(url="/customer/report-form", status_code=303)
+        return RedirectResponse(url="/customer/dashboard", status_code=303)
 
     garage = db.query(GarageModel).filter(GarageModel.id == req_obj.garage_id).first()
     return templates.TemplateResponse(
