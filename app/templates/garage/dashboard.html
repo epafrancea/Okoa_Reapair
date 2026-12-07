@@ -1400,26 +1400,45 @@
         }
 
         async function respondJob(incidentId, action) {
-            if (action === "REJECT" && !confirm("Confirm reject?")) return;
+            const cleanId = Number(incidentId);
+            if (!cleanId) {
+                alert("Incident ID si sahihi.");
+                return;
+            }
+            if (action === "REJECT" && !confirm("Una uhakika unataka kukataa ombi hili?")) {
+                return;
+            }
+
             try {
-                const res = await fetch(`/garage/requests/${incidentId}/respond`, {
+                const res = await fetch(`/garage/requests/${cleanId}/respond`, {
                     method: "POST",
                     credentials: "include",
-                    headers: { "Content-Type": "application/json" },
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
                     body: JSON.stringify({ action })
                 });
-                const data = await res.json().catch(() => ({}));
+
+                const contentType = res.headers.get("content-type") || "";
+                const data = contentType.includes("application/json")
+                    ? await res.json().catch(() => ({}))
+                    : { detail: await res.text().catch(() => "") };
+
                 if (res.ok) {
                     if (action === "ACCEPT") {
-                        localStorage.setItem("okoarepair_open_comm_room", String(data.incident_id || incidentId));
+                        localStorage.setItem("okoarepair_open_comm_room", String(data.incident_id || cleanId));
                     }
                     alert(data.message || "Imefanikiwa.");
                     window.location.reload();
                 } else {
-                    alert(data.detail || `Imeshindikana (${res.status}).`);
+                    const errMsg = data.detail || data.message || `Imeshindikana (HTTP ${res.status}).`;
+                    console.error("respondJob failed:", res.status, data);
+                    alert(errMsg);
                 }
             } catch (err) {
-                alert("Hitilafu ya mtandao wakati wa kutuma jibu.");
+                console.error("Network error in respondJob:", err);
+                alert("Hitilafu ya mtandao au route haipatikani wakati wa kutuma jibu.");
             }
         }
 
