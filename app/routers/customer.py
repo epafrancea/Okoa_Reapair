@@ -197,7 +197,7 @@ def customer_about_page(request: Request):
 # --- AUTHENTICATION (REGISTER, LOGIN, LOGOUT, PASSWORD RESET) ---
 
 @router.get("/customer/register", response_class=HTMLResponse)
-def register_page(request: Request, next: str = "/customer/dashboard"):
+def register_page(request: Request, next: str = "/customer/report-form"):
     return templates.TemplateResponse(
         request=request,
         name="customer/register.html",
@@ -213,7 +213,7 @@ def register_customer(
     phone: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
-    next_url: str = Form("/customer/dashboard"),
+    next_url: str = Form("/customer/report-form"),
     db: Session = Depends(get_db),
 ):
     clean_phone = phone.strip()
@@ -241,14 +241,14 @@ def register_customer(
     db.refresh(customer)
 
     token = create_access_token(customer.id)
-    target = next_url if next_url and next_url.startswith("/") else "/customer/dashboard"
+    target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
     redirect = RedirectResponse(url=target, status_code=303)
     return _attach_auth_cookie(redirect, request, token)
 
 
 @router.get("/auth/login", response_class=HTMLResponse)
 @router.get("/customer/login", response_class=HTMLResponse)
-def login_page(request: Request, next: str = "/customer/dashboard"):
+def login_page(request: Request, next: str = "/customer/report-form"):
     return templates.TemplateResponse(
         request=request,
         name="auth/login.html",
@@ -262,7 +262,7 @@ def login_customer(
     request: Request,
     phone: str = Form(...),
     password: str = Form(...),
-    next_url: str = Form("/customer/dashboard"),
+    next_url: str = Form("/customer/report-form"),
     db: Session = Depends(get_db),
 ):
     identifier = phone.strip()
@@ -286,7 +286,7 @@ def login_customer(
         db.commit()
 
     token = create_access_token(customer.id)
-    target = next_url if next_url and next_url.startswith("/") else "/customer/dashboard"
+    target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
     redirect = RedirectResponse(url=target, status_code=303)
     return _attach_auth_cookie(redirect, request, token)
 
@@ -393,14 +393,13 @@ def reset_password_submit(
     return RedirectResponse(url="/customer/login", status_code=303)
 
 
-# --- CUSTOMER DASHBOARD & REPORT PORTAL ---
+# --- CUSTOMER REPORT FORM ---
 
-@router.get("/customer/dashboard", response_class=HTMLResponse)
 @router.get("/customer/report-form", response_class=HTMLResponse)
 def report_form_page(request: Request, db: Session = Depends(get_db)):
     customer = get_current_customer(request, db)
     if not customer:
-        return RedirectResponse(url="/customer/login?next=/customer/dashboard", status_code=303)
+        return RedirectResponse(url="/customer/login?next=/customer/report-form", status_code=303)
 
     approved_insurers = (
         db.query(InsurerModel)
@@ -423,6 +422,14 @@ def report_form_page(request: Request, db: Session = Depends(get_db)):
             "care_phone": care_phone,
         },
     )
+
+
+@router.get("/customer/dashboard", response_class=HTMLResponse)
+def customer_dashboard_redirect(request: Request, db: Session = Depends(get_db)):
+    customer = get_current_customer(request, db)
+    if not customer:
+        return RedirectResponse(url="/customer/login?next=/customer/report-form", status_code=303)
+    return RedirectResponse(url="/customer/report-form", status_code=303)
 
 
 @router.get("/customer/messages", response_class=HTMLResponse)
@@ -652,7 +659,7 @@ def customer_connect_page(request_id: int, request: Request, db: Session = Depen
         .first()
     )
     if not req_obj or req_obj.status != "ACCEPTED":
-        return RedirectResponse(url="/customer/dashboard", status_code=303)
+        return RedirectResponse(url="/customer/report-form", status_code=303)
 
     garage = db.query(GarageModel).filter(GarageModel.id == req_obj.garage_id).first()
     return templates.TemplateResponse(
