@@ -28,16 +28,30 @@ app = FastAPI(
 
 
 def ensure_schema_columns() -> None:
-    """Huongeza safu mpya zinazohitajika kwenye majedwali yaliyopo kama hazipo."""
+    """Huongeza safu zote mpya zinazohitajika kwenye majedwali yaliyopo kama hazipo."""
     statements = [
+        # Garages
         "ALTER TABLE garages ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;",
         "ALTER TABLE garages ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;",
+        "ALTER TABLE garages ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'ONLINE';",
+        # Incidents (safu zote zinazotumiwa na SQLAlchemy model)
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS customer_id INTEGER;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS garage_id INTEGER;",
         "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS insurer_id INTEGER;",
         "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS insurer_name VARCHAR(255);",
         "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS policy_number VARCHAR(255);",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS vehicle_plate VARCHAR(100);",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS incident_type VARCHAR(150);",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS problem_description TEXT;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS requires_towing BOOLEAN DEFAULT FALSE;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS location_name VARCHAR(255);",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;",
         "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS photo_path TEXT;",
         "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS video_path TEXT;",
         "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS media_path TEXT;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'PENDING';",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;",
     ]
     with engine.begin() as conn:
         for stmt in statements:
@@ -46,9 +60,7 @@ def ensure_schema_columns() -> None:
 
 @app.on_event("startup")
 def startup_db_client():
-    # Hutengeneza tables zote zilizo-importiwa juu ikiwemo chat_messages
     Base.metadata.create_all(bind=engine)
-    # Huhakikisha safu mpya zipo kwenye majedwali ya garages na incidents
     ensure_schema_columns()
 
 
