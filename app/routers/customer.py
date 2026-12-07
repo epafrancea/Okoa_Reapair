@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import os
 import random
 import smtplib
@@ -23,32 +25,53 @@ router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-fixed-secret-key-2026")
+SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-secret-key-change-in-prod")
 ALGORITHM = "HS256"
 COOKIE_NAME = "okoa_customer_token"
+LEGACY_COOKIE_NAME = "okoa_auth_token"
 UPLOAD_DIR = "app/static/uploads/incidents"
+PBKDF2_ITERATIONS = 100_000
 
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    salt = os.urandom(16).hex()
+    dk = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        PBKDF2_ITERATIONS,
+    ).hex()
+    return f"pbkdf2_sha256${salt}${dk}"
 
 
 def verify_password(plain: str, hashed: Optional[str]) -> bool:
     if not hashed:
         return False
+    if hashed.startswith("pbkdf2_sha256$"):
+        try:
+            _, salt, dk = hashed.split("$", 2)
+            check_dk = hashlib.pbkdf2_hmac(
+                "sha256",
+                plain.encode("utf-8"),
+                salt.encode("utf-8"),
+                PBKDF2_ITERATIONS,
+            ).hex()
+            return hmac.compare_digest(dk, check_dk)
+        except ValueError:
+            return False
     try:
         return pwd_context.verify(plain, hashed)
     except UnknownHashError:
-        return plain == hashed
+        return hmac.compare_digest(plain, hashed)
 
 
 def create_access_token(customer_id: int) -> str:
     expire = datetime.utcnow() + timedelta(days=7)
-    return jwt.encode({"sub": str(customer_id), "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode({"sub": str(customer_id), "role": "customer", "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def get_current_customer(request: Request, db: Session = Depends(get_db)):
-    token = request.cookies.get(COOKIE_NAME)
+    token = request.cookies.get(COOKIE_NAME) or request.cookies.get(LEGACY_COOKIE_NAME)
     if not token:
         return None
     try:
@@ -62,10 +85,19 @@ def get_current_customer(request: Request, db: Session = Depends(get_db)):
         return None
 
 
-def _attach_auth_cookie(redirect: RedirectResponse, request: Request, token: str) -> RedirectResponse:
+def _attach_customer_cookie(redirect: RedirectResponse, request: Request, token: str) -> RedirectResponse:
     is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
     redirect.set_cookie(
         key=COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+        path="/",
+        max_age=60 * 60 * 24 * 7,
+    )
+    redirect.set_cookie(
+        key=LEGACY_COOKIE_NAME,
         value=token,
         httponly=True,
         samesite="lax",
@@ -164,38 +196,6 @@ def send_reset_code_email(to_email: str, code: str) -> None:
         server.send_message(msg)
 
 
-# --- PUBLIC LANDING PAGES ---
-
-@router.get("/", response_class=HTMLResponse)
-@router.get("/customer/home", response_class=HTMLResponse)
-def customer_home_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="customer/home.html",
-        context={},
-    )
-
-
-@router.get("/customer/services", response_class=HTMLResponse)
-def customer_services_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="customer/services.html",
-        context={},
-    )
-
-
-@router.get("/customer/about", response_class=HTMLResponse)
-def customer_about_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="customer/about.html",
-        context={},
-    )
-
-
-# --- AUTHENTICATION (REGISTER, LOGIN, LOGOUT, PASSWORD RESET) ---
-
 @router.get("/customer/register", response_class=HTMLResponse)
 def register_page(request: Request, next: str = "/customer/report-form"):
     return templates.TemplateResponse(
@@ -243,87 +243,55 @@ def register_customer(
     token = create_access_token(customer.id)
     target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
     redirect = RedirectResponse(url=target, status_code=303)
-    return _attach_auth_cookie(redirect, request, token)
+    return _attach_customer_cookie(redirect, request, token)
 
 
-@router.get("/auth/login", response_class=HTMLResponse)
 @router.get("/customer/login", response_class=HTMLResponse)
-def login_page(request: Request, next: str = "/customer/report-form"):
+def login_page(request: Request, next: str = "/customer/report-form", error: Optional[str] = None):
     return templates.TemplateResponse(
         request=request,
         name="auth/login.html",
-        context={"next_url": next, "error": None},
+        context={"next_url": next, "error": error},
     )
 
 
-@router.post("/auth/login", response_class=HTMLResponse)
 @router.post("/customer/login", response_class=HTMLResponse)
 def login_customer(
     request: Request,
-    phone: str = Form(...),
+    phone: Optional[str] = Form(None),
+    identifier: Optional[str] = Form(None),
     password: str = Form(...),
     next_url: str = Form("/customer/report-form"),
     db: Session = Depends(get_db),
 ):
-    identifier = phone.strip()
-    lower_id = identifier.lower()
-
+    raw_id = identifier or phone or ""
+    clean_id = raw_id.strip()
     customer = (
         db.query(CustomerModel)
-        .filter((CustomerModel.phone == identifier) | (CustomerModel.email == lower_id))
+        .filter((CustomerModel.phone == clean_id) | (CustomerModel.email == clean_id.lower()))
         .first()
     )
-
-    if customer and verify_password(password, customer.password):
-        if not str(customer.password).startswith("$pbkdf2-sha256$"):
-            customer.password = hash_password(password)
-            db.commit()
-        token = create_access_token(customer.id)
-        target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
-        redirect = RedirectResponse(url=target, status_code=303)
-        return _attach_auth_cookie(redirect, request, token)
-
-    garage = (
-        db.query(GarageModel)
-        .filter((GarageModel.phone == identifier) | (GarageModel.email == lower_id))
-        .first()
-    )
-    if garage and verify_password(password, getattr(garage, "password", None)):
-        linked_customer = (
-            db.query(CustomerModel).filter(CustomerModel.email == lower_id).first()
-            if getattr(garage, "email", None)
-            else None
+    if not customer or not verify_password(password, customer.password):
+        return templates.TemplateResponse(
+            request=request,
+            name="auth/login.html",
+            context={
+                "next_url": next_url,
+                "error": "Namba ya simu/barua pepe au nenosiri si sahihi.",
+            },
         )
-        if not linked_customer:
-            linked_customer = CustomerModel(
-                full_name=garage.garage_name or "OkoaRepair User",
-                phone=garage.phone or identifier,
-                email=(garage.email or f"garage_{garage.id}@okoarepair.local").lower(),
-                password=hash_password(password),
-            )
-            db.add(linked_customer)
-            db.commit()
-            db.refresh(linked_customer)
 
-        token = create_access_token(linked_customer.id)
-        target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
-        redirect = RedirectResponse(url=target, status_code=303)
-        return _attach_auth_cookie(redirect, request, token)
-
-    return templates.TemplateResponse(
-        request=request,
-        name="auth/login.html",
-        context={
-            "next_url": next_url,
-            "error": "Namba ya simu/barua pepe au nenosiri si sahihi.",
-        },
-    )
+    token = create_access_token(customer.id)
+    target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
+    redirect = RedirectResponse(url=target, status_code=303)
+    return _attach_customer_cookie(redirect, request, token)
 
 
 @router.post("/customer/logout")
 def logout_customer():
     redirect = RedirectResponse(url="/customer/login", status_code=303)
     redirect.delete_cookie(COOKIE_NAME, path="/")
+    redirect.delete_cookie(LEGACY_COOKIE_NAME, path="/")
     return redirect
 
 
@@ -422,8 +390,6 @@ def reset_password_submit(
     return RedirectResponse(url="/customer/login", status_code=303)
 
 
-# --- CUSTOMER REPORT FORM ---
-
 @router.get("/customer/report-form", response_class=HTMLResponse)
 def report_form_page(request: Request, db: Session = Depends(get_db)):
     customer = get_current_customer(request, db)
@@ -452,40 +418,6 @@ def report_form_page(request: Request, db: Session = Depends(get_db)):
         },
     )
 
-
-@router.get("/customer/dashboard", response_class=HTMLResponse)
-def customer_dashboard_redirect(request: Request, db: Session = Depends(get_db)):
-    customer = get_current_customer(request, db)
-    if not customer:
-        return RedirectResponse(url="/customer/login?next=/customer/report-form", status_code=303)
-    return RedirectResponse(url="/customer/report-form", status_code=303)
-
-
-@router.get("/customer/messages", response_class=HTMLResponse)
-def customer_messages_page(
-    request: Request,
-    incident_id: Optional[int] = None,
-    db: Session = Depends(get_db),
-):
-    customer = get_current_customer(request, db)
-    if not customer:
-        return RedirectResponse(url="/customer/login?next=/customer/messages", status_code=303)
-
-    accepted_incidents = _build_accepted_incidents_payload(db, customer.id)
-    initial_id = incident_id or (accepted_incidents[0]["id"] if accepted_incidents else None)
-
-    return templates.TemplateResponse(
-        request=request,
-        name="customer/messages.html",
-        context={
-            "customer": customer,
-            "accepted_incidents": accepted_incidents,
-            "initial_incident_id": initial_id,
-        },
-    )
-
-
-# --- GARAGE DISCOVERY, REQUESTS, INSURANCE & STATUS ---
 
 @router.get("/customer/nearby-garages")
 def get_nearby_garages(lat: float, lng: float, db: Session = Depends(get_db)):
@@ -585,70 +517,6 @@ async def create_rescue_request(
         "insurer_name": selected_insurer_name,
         "photo_url": photo_url,
         "video_url": video_url,
-    }
-
-
-@router.post("/customer/submit-insurer-claim")
-async def submit_insurer_claim(request: Request, db: Session = Depends(get_db)):
-    customer = get_current_customer(request, db)
-    if not customer:
-        raise HTTPException(status_code=401, detail="Tafadhali ingia kwenye akaunti kwanza.")
-
-    data = await request.json()
-    insurer_name_raw = (data.get("insurer_name") or "").strip()
-    policy_number = (data.get("policy_number") or "").strip().upper()
-    vehicle_info = (data.get("vehicle_info") or "").strip().upper()
-    garage_id = int(data["garage_id"]) if data.get("garage_id") else None
-    latitude = float(data.get("latitude", -6.7924))
-    longitude = float(data.get("longitude", 39.2083))
-
-    if not insurer_name_raw or not policy_number or not vehicle_info:
-        raise HTTPException(status_code=400, detail="Jaza taarifa zote za bima na gari.")
-
-    matched_insurer = (
-        db.query(InsurerModel)
-        .filter(InsurerModel.company_name.ilike(f"%{insurer_name_raw}%"))
-        .first()
-    )
-
-    latest_inc = (
-        db.query(RescueRequestModel)
-        .filter(RescueRequestModel.customer_id == customer.id)
-        .order_by(RescueRequestModel.created_at.desc(), RescueRequestModel.id.desc())
-        .first()
-    )
-
-    if latest_inc and not latest_inc.policy_number:
-        latest_inc.insurer_id = matched_insurer.id if matched_insurer else None
-        latest_inc.insurer_name = matched_insurer.company_name if matched_insurer else insurer_name_raw
-        latest_inc.policy_number = policy_number
-        latest_inc.vehicle_plate = vehicle_info
-        db.commit()
-    else:
-        new_inc = RescueRequestModel(
-            customer_id=customer.id,
-            garage_id=garage_id,
-            insurer_id=matched_insurer.id if matched_insurer else None,
-            insurer_name=matched_insurer.company_name if matched_insurer else insurer_name_raw,
-            policy_number=policy_number,
-            vehicle_plate=vehicle_info,
-            incident_type="Bima / Insurance",
-            problem_description=f"Taarifa za bima: {vehicle_info} ({policy_number})",
-            latitude=latitude,
-            longitude=longitude,
-            status="PENDING",
-        )
-        db.add(new_inc)
-        db.commit()
-
-    return {
-        "status": "success",
-        "matched": bool(matched_insurer),
-        "message": (
-            f"Taarifa zimeunganishwa na {matched_insurer.company_name}."
-            if matched_insurer
-            else "Taarifa za bima zimehifadhiwa."
-        ),
     }
 
 
