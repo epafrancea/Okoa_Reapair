@@ -266,29 +266,58 @@ def login_customer(
     db: Session = Depends(get_db),
 ):
     identifier = phone.strip()
+    lower_id = identifier.lower()
+
     customer = (
         db.query(CustomerModel)
-        .filter((CustomerModel.phone == identifier) | (CustomerModel.email == identifier.lower()))
+        .filter((CustomerModel.phone == identifier) | (CustomerModel.email == lower_id))
         .first()
     )
-    if not customer or not verify_password(password, customer.password):
-        return templates.TemplateResponse(
-            request=request,
-            name="auth/login.html",
-            context={
-                "next_url": next_url,
-                "error": "Namba ya simu/barua pepe au nenosiri si sahihi.",
-            },
+
+    if customer and verify_password(password, customer.password):
+        if not str(customer.password).startswith("$pbkdf2-sha256$"):
+            customer.password = hash_password(password)
+            db.commit()
+        token = create_access_token(customer.id)
+        target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
+        redirect = RedirectResponse(url=target, status_code=303)
+        return _attach_auth_cookie(redirect, request, token)
+
+    garage = (
+        db.query(GarageModel)
+        .filter((GarageModel.phone == identifier) | (GarageModel.email == lower_id))
+        .first()
+    )
+    if garage and verify_password(password, getattr(garage, "password", None)):
+        linked_customer = (
+            db.query(CustomerModel).filter(CustomerModel.email == lower_id).first()
+            if getattr(garage, "email", None)
+            else None
         )
+        if not linked_customer:
+            linked_customer = CustomerModel(
+                full_name=garage.garage_name or "OkoaRepair User",
+                phone=garage.phone or identifier,
+                email=(garage.email or f"garage_{garage.id}@okoarepair.local").lower(),
+                password=hash_password(password),
+            )
+            db.add(linked_customer)
+            db.commit()
+            db.refresh(linked_customer)
 
-    if not str(customer.password).startswith("$pbkdf2-sha256$"):
-        customer.password = hash_password(password)
-        db.commit()
+        token = create_access_token(linked_customer.id)
+        target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
+        redirect = RedirectResponse(url=target, status_code=303)
+        return _attach_auth_cookie(redirect, request, token)
 
-    token = create_access_token(customer.id)
-    target = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
-    redirect = RedirectResponse(url=target, status_code=303)
-    return _attach_auth_cookie(redirect, request, token)
+    return templates.TemplateResponse(
+        request=request,
+        name="auth/login.html",
+        context={
+            "next_url": next_url,
+            "error": "Namba ya simu/barua pepe au nenosiri si sahihi.",
+        },
+    )
 
 
 @router.post("/customer/logout")
