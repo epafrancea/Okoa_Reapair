@@ -16,6 +16,7 @@ class Incident(Base):
     incident_type = Column(String, nullable=False)
     problem_description = Column(String, nullable=True)
     requires_towing = Column(Boolean, default=False)
+    location_name = Column(String, nullable=True)
     latitude = Column(Float, nullable=False)
     longitude = Column(Float, nullable=False)
     photo_path = Column(String, nullable=True)
