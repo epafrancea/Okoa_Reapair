@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from jose import jwt
+from passlib.context import CryptContext
+from passlib.exc import UnknownHashError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -22,8 +24,10 @@ templates = Jinja2Templates(directory="app/templates")
 SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-secret-key-change-in-prod")
 ALGORITHM = "HS256"
 AUTH_COOKIE_NAME = "okoa_auth_token"
+CUSTOMER_COOKIE_NAME = "okoa_customer_token"
 PBKDF2_ITERATIONS = 100_000
 
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 RESET_CODES: Dict[str, Tuple[str, datetime]] = {}
 
 
@@ -41,19 +45,22 @@ def hash_password(password: str) -> str:
 def verify_password(plain: str, stored_hash: Optional[str]) -> bool:
     if not stored_hash:
         return False
+    if stored_hash.startswith("pbkdf2_sha256$"):
+        try:
+            _, salt, dk = stored_hash.split("$", 2)
+            check_dk = hashlib.pbkdf2_hmac(
+                "sha256",
+                plain.encode("utf-8"),
+                salt.encode("utf-8"),
+                PBKDF2_ITERATIONS,
+            ).hex()
+            return hmac.compare_digest(dk, check_dk)
+        except ValueError:
+            return False
     try:
-        scheme, salt, dk = stored_hash.split("$", 2)
-        if scheme != "pbkdf2_sha256":
-            return hmac.compare_digest(plain, stored_hash)
-        check_dk = hashlib.pbkdf2_hmac(
-            "sha256",
-            plain.encode("utf-8"),
-            salt.encode("utf-8"),
-            PBKDF2_ITERATIONS,
-        ).hex()
-        return hmac.compare_digest(dk, check_dk)
-    except ValueError:
-        return False
+        return pwd_context.verify(plain, stored_hash)
+    except UnknownHashError:
+        return hmac.compare_digest(plain, stored_hash)
 
 
 def _parse_coord(value: Optional[str]) -> Optional[float]:
@@ -120,12 +127,37 @@ def create_access_token(user_id: int, role: str) -> str:
     )
 
 
+def _set_session_cookies(response: RedirectResponse, request: Request, user_id: int, role: str) -> RedirectResponse:
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    token = create_access_token(user_id, role)
+    response.set_cookie(
+        key=AUTH_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+        path="/",
+        max_age=60 * 60 * 24 * 7,
+    )
+    if role == "customer":
+        response.set_cookie(
+            key=CUSTOMER_COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            secure=is_https,
+            path="/",
+            max_age=60 * 60 * 24 * 7,
+        )
+    return response
+
+
 @router.get("/auth/login", response_class=HTMLResponse)
-async def login_page(request: Request, error: Optional[str] = None):
+async def login_page(request: Request, next: str = "/customer/report-form", error: Optional[str] = None):
     return templates.TemplateResponse(
         request=request,
         name="auth/login.html",
-        context={"error": error},
+        context={"next_url": next, "error": error},
     )
 
 
@@ -152,6 +184,7 @@ async def login_process(
     request: Request,
     identifier: str = Form(...),
     password: str = Form(...),
+    next_url: str = Form("/customer/report-form"),
     db: Session = Depends(get_db),
 ):
     found = find_account_by_identifier(db, identifier)
@@ -159,7 +192,10 @@ async def login_process(
         return templates.TemplateResponse(
             request=request,
             name="auth/login.html",
-            context={"error": "Akaunti haikupatikana. Hakiki Email, ID/Code, au Namba ya Simu."},
+            context={
+                "next_url": next_url,
+                "error": "Akaunti haikupatikana. Hakiki Email, ID/Code, au Namba ya Simu.",
+            },
         )
 
     account, role = found
@@ -167,14 +203,14 @@ async def login_process(
         return templates.TemplateResponse(
             request=request,
             name="auth/login.html",
-            context={"error": "Nenosiri si sahihi."},
+            context={"next_url": next_url, "error": "Nenosiri si sahihi."},
         )
 
     if role == "garage" and getattr(account, "status", "APPROVED") != "APPROVED":
         return templates.TemplateResponse(
             request=request,
             name="auth/login.html",
-            context={"error": "Akaunti ya gereji bado haijaidhinishwa na Admin."},
+            context={"next_url": next_url, "error": "Akaunti ya gereji bado haijaidhinishwa na Admin."},
         )
 
     if role == "insurer" and getattr(account, "status", "PENDING") != "APPROVED":
@@ -182,7 +218,8 @@ async def login_process(
             request=request,
             name="auth/login.html",
             context={
-                "error": f"Akaunti ya kampuni ya bima ({account.insurer_code}) bado ipo PENDING. Subiri Admin aithibitishe."
+                "next_url": next_url,
+                "error": f"Akaunti ya kampuni ya bima ({account.insurer_code}) bado ipo PENDING. Subiri Admin aithibitishe.",
             },
         )
 
@@ -193,17 +230,10 @@ async def login_process(
     elif role == "admin":
         target_url = "/admin/dashboard"
     else:
-        target_url = "/customer/dashboard"
+        target_url = next_url if next_url and next_url.startswith("/") else "/customer/report-form"
 
     redirect = RedirectResponse(url=target_url, status_code=303)
-    redirect.set_cookie(
-        key=AUTH_COOKIE_NAME,
-        value=create_access_token(account.id, role),
-        httponly=True,
-        samesite="lax",
-        max_age=60 * 60 * 24 * 7,
-    )
-    return redirect
+    return _set_session_cookies(redirect, request, account.id, role)
 
 
 @router.post("/auth/send-reset-code")
@@ -306,8 +336,6 @@ async def garage_register_process(
         db.commit()
         db.refresh(new_garage)
 
-        print(f"[SUCCESS] Garage registered with GPS ({lat_val}, {lng_val}): {generated_garage_id}")
-
         success_msg = (
             f"Usajili umefanikiwa! Garage ID yako ni: {generated_garage_id}. "
             f"Tumia ID hii na nenosiri lako kulogin."
@@ -320,7 +348,6 @@ async def garage_register_process(
 
     except Exception as e:
         db.rollback()
-        print(f"[DATABASE ERROR]: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Hitilafu wakati wa kuhifadhi: {str(e)}")
 
 
