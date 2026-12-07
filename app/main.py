@@ -32,6 +32,12 @@ def ensure_schema_columns() -> None:
     statements = [
         "ALTER TABLE garages ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;",
         "ALTER TABLE garages ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS insurer_id INTEGER;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS insurer_name VARCHAR(255);",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS policy_number VARCHAR(255);",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS photo_path TEXT;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS video_path TEXT;",
+        "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS media_path TEXT;",
     ]
     with engine.begin() as conn:
         for stmt in statements:
@@ -42,7 +48,7 @@ def ensure_schema_columns() -> None:
 def startup_db_client():
     # Hutengeneza tables zote zilizo-importiwa juu ikiwemo chat_messages
     Base.metadata.create_all(bind=engine)
-    # Huhakikisha safu mpya zipo kwenye jedwali la garages
+    # Huhakikisha safu mpya zipo kwenye majedwali ya garages na incidents
     ensure_schema_columns()
 
 
