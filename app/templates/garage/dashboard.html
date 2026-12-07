@@ -26,7 +26,6 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <!-- Language Switcher -->
                 <div class="bg-slate-900/90 border border-slate-700 rounded-full p-1 flex items-center">
                     <button type="button" onclick="setLanguage('sw')" id="lang-sw"
                             class="px-3 py-1 text-xs font-bold rounded-full bg-blue-600 text-white transition">SW</button>
@@ -34,7 +33,6 @@
                             class="px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">EN</button>
                 </div>
 
-                <!-- Theme Switcher (White / Black) -->
                 <button type="button" onclick="toggleTheme()" id="theme-toggle-btn"
                         class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
                     <i id="theme-icon" class="fa-solid fa-moon"></i>
@@ -110,9 +108,10 @@
             </button>
 
             <button type="button" onclick="switchTab('comm')" id="tab-btn-comm"
-                    class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
+                    class="tab-btn relative px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white">
                 <i class="fa-solid fa-comments mr-1.5"></i>
                 <span data-sw="Messages & Calls" data-en="Messages & Calls">Messages & Calls</span>
+                <span id="comm-tab-unread-dot" class="hidden ml-1.5 inline-block w-2.5 h-2.5 rounded-full bg-[#007AFF]"></span>
             </button>
 
             <button type="button" onclick="switchTab('history')" id="tab-btn-history"
@@ -151,7 +150,7 @@
                         <div class="space-y-1.5">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="bg-blue-700 text-white text-xs px-2.5 py-0.5 rounded font-bold">INC-{{ req.incident_id }}</span>
-                                <span class="text-sm font-bold">{{ req.customer_name or 'Mteja' }}</span>
+                                <span class="text-sm font-bold text-amber-700 dark:text-amber-300">{{ req.customer_name or 'Mteja' }}</span>
                                 {% if req.customer_phone %}
                                     <a href="tel:{{ req.customer_phone }}" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 underline">
                                         <i class="fa-solid fa-phone mr-1"></i>{{ req.customer_phone }}
@@ -176,17 +175,19 @@
 
                             <p class="text-xs text-slate-600 dark:text-slate-300">
                                 <i class="fa-solid fa-location-dot text-red-500 mr-1"></i>
-                                GPS: <strong>{{ req.latitude }}, {{ req.longitude }}</strong> |
-                                {{ req.created_at.strftime('%Y-%m-%d %H:%M') if req.created_at else '-' }}
+                                <span data-sw="Eneo" data-en="Location">Eneo</span>:
+                                <strong class="place-label" data-lat="{{ req.latitude }}" data-lng="{{ req.longitude }}">
+                                    {{ req.location_name or (req.latitude ~ ', ' ~ req.longitude) }}
+                                </strong>
+                                <a href="https://www.google.com/maps?q={{ req.latitude }},{{ req.longitude }}" target="_blank" rel="noopener"
+                                   class="ml-2 text-blue-600 dark:text-blue-400 underline font-semibold">
+                                    Map
+                                </a>
+                                | {{ req.created_at.strftime('%Y-%m-%d %H:%M') if req.created_at else '-' }}
                             </p>
                         </div>
 
                         <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
-                            <button type="button" onclick="openCustomerComm({{ req.incident_id }}, '{{ (req.customer_name or 'Mteja') | replace("'", "\\'") }}', '{{ req.customer_phone or '' }}')"
-                                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition">
-                                <i class="fa-solid fa-comment-dots mr-1"></i>
-                                <span data-sw="Chat / Simu" data-en="Chat / Call">Chat / Simu</span>
-                            </button>
                             <button type="button" onclick="respondJob({{ req.incident_id }}, 'ACCEPT')"
                                     class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
                                 <i class="fa-solid fa-check mr-1"></i>
@@ -234,12 +235,18 @@
                             </p>
                             <p class="text-xs text-slate-600 dark:text-slate-300">
                                 <span data-sw="Eneo la Mteja" data-en="Customer Location">Eneo la Mteja</span>:
-                                <strong>{{ job.latitude }}, {{ job.longitude }}</strong>
+                                <strong class="place-label" data-lat="{{ job.latitude }}" data-lng="{{ job.longitude }}">
+                                    {{ job.location_name or (job.latitude ~ ', ' ~ job.longitude) }}
+                                </strong>
+                                <a href="https://www.google.com/maps?q={{ job.latitude }},{{ job.longitude }}" target="_blank" rel="noopener"
+                                   class="ml-2 text-blue-600 dark:text-blue-400 underline font-semibold">
+                                    Map
+                                </a>
                             </p>
                         </div>
 
                         <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
-                            <button type="button" onclick="openCustomerComm({{ job.incident_id }}, '{{ (job.customer_name or 'Mteja') | replace("'", "\\'") }}', '{{ job.customer_phone or '' }}')"
+                            <button type="button" onclick="openCustomerCommById({{ job.incident_id }})"
                                     class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg font-bold text-xs transition">
                                 <i class="fa-solid fa-comment-dots mr-1"></i>
                                 <span data-sw="Chat / Simu" data-en="Chat / Call">Chat / Simu</span>
@@ -269,54 +276,67 @@
             <!-- TAB 3: MESSAGES & CALLS (WITH CUSTOMER) -->
             <div id="tab-content-comm" class="tab-content hidden">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    <!-- ORODHA YA WATEJA WA MAOMBI / KAZI -->
                     <div class="lg:col-span-4 space-y-2.5">
                         <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 px-1"
-                            data-sw="Wateja Waliounganishwa" data-en="Connected Customers">
-                            Wateja Waliounganishwa
+                            data-sw="Wateja Waliounganishwa (Kwa Majina)" data-en="Connected Customers (By Name)">
+                            Wateja Waliounganishwa (Kwa Majina)
                         </h3>
 
-                        {% set all_jobs = (active_jobs or []) + (incoming_requests or []) %}
-                        {% if all_jobs %}
-                            {% for item in all_jobs %}
+                        <div id="garage-customers-list" class="space-y-2">
+                        {% if active_jobs %}
+                            {% for item in active_jobs %}
                             <button type="button"
-                                    onclick="openCustomerComm({{ item.incident_id }}, '{{ (item.customer_name or 'Mteja') | replace("'", "\\'") }}', '{{ item.customer_phone or '' }}')"
-                                    class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/70 transition">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-sm font-bold truncate">{{ item.customer_name or 'Mteja' }}</span>
-                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
-                                        INC-{{ item.incident_id }}
-                                    </span>
+                                    id="gar-room-item-{{ item.incident_id }}"
+                                    onclick="openCustomerCommById({{ item.incident_id }})"
+                                    class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/70 transition flex items-center gap-3">
+                                <div class="relative w-10 h-10 rounded-full bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
+                                    <i class="fa-solid fa-user text-xs"></i>
+                                    <span id="gar-room-online-{{ item.incident_id }}" class="hidden absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
                                 </div>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                    {{ item.customer_phone or '-' }}
-                                </p>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-sm font-extrabold text-blue-700 dark:text-blue-300 truncate">{{ item.customer_name or 'Mteja' }}</span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span id="gar-room-dot-{{ item.incident_id }}" class="hidden w-2.5 h-2.5 rounded-full bg-[#007AFF]"></span>
+                                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">
+                                                INC-{{ item.incident_id }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p id="gar-room-preview-{{ item.incident_id }}" class="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
+                                        {{ item.customer_phone or '-' }}
+                                    </p>
+                                </div>
                             </button>
                             {% endfor %}
                         {% else %}
                             <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                                <span data-sw="Chagua ombi au weka namba ya room kuchat na mteja."
-                                      data-en="Select a request or room to chat with a customer.">
-                                    Chagua ombi au weka namba ya room kuchat na mteja.
+                                <span data-sw="Kubali ombi la mteja ili kuanzisha chumba cha chat, video, na simu na mteja husika."
+                                      data-en="Accept a customer request to open a private chat, video, and call room with that customer.">
+                                    Kubali ombi la mteja ili kuanzisha chumba cha chat, video, na simu na mteja husika.
                                 </span>
                             </div>
                         {% endif %}
+                        </div>
                     </div>
 
-                    <!-- ENEO LA CHAT & CALL NA MTEJA -->
-                    <div class="lg:col-span-8 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col h-[520px] bg-slate-50 dark:bg-slate-950/60">
+                    <div class="lg:col-span-8 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col h-[540px] bg-slate-50 dark:bg-slate-950/60">
                         <div class="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-full bg-blue-600/15 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="relative w-10 h-10 rounded-full bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
                                     <i class="fa-solid fa-user"></i>
+                                    <span id="comm-header-online-dot" class="hidden absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
                                 </div>
-                                <div>
-                                    <h3 id="comm-customer-name" class="text-sm font-bold">Mteja</h3>
-                                    <a id="comm-customer-phone-link" href="#" class="text-xs font-bold text-emerald-600 dark:text-emerald-400"></a>
+                                <div class="min-w-0">
+                                    <h3 id="comm-customer-name" class="text-sm font-extrabold truncate">Mteja</h3>
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <span id="comm-customer-status" class="text-slate-400 font-medium">Offline</span>
+                                        <a id="comm-customer-phone-link" href="#" class="font-bold text-emerald-600 dark:text-emerald-400"></a>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 shrink-0">
                                 <button type="button" onclick="openGarageCallScreen('audio')" title="Voice Call"
                                         class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white flex items-center justify-center transition">
                                     <i class="fa-solid fa-phone text-xs"></i>
@@ -328,7 +348,7 @@
                             </div>
                         </div>
 
-                        <div id="garage-messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-xs sm:text-sm"></div>
+                        <div id="garage-messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-2 text-xs sm:text-sm"></div>
 
                         <div id="garage-attachment-bar" class="hidden px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 text-xs">
                             <span id="garage-attachment-label" class="truncate font-semibold text-blue-600 dark:text-blue-400"></span>
@@ -385,7 +405,6 @@
                     </button>
                 </div>
 
-                <!-- Graphs (Dynamic Theme Colors) -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-4">
                         <h3 class="text-sm font-bold mb-3"
@@ -408,7 +427,6 @@
                     </div>
                 </div>
 
-                <!-- Completed Jobs Table -->
                 {% if completed_jobs %}
                 <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                     <table id="history-table" class="min-w-full text-left border-collapse">
@@ -419,7 +437,7 @@
                                 <th class="py-3 px-4" data-sw="Aina ya Tatizo" data-en="Incident Type">Aina ya Tatizo</th>
                                 <th class="py-3 px-4">Towing</th>
                                 <th class="py-3 px-4" data-sw="Hali" data-en="Status">Hali</th>
-                                <th class="py-3 px-4">GPS</th>
+                                <th class="py-3 px-4" data-sw="Eneo" data-en="Location">Eneo</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -440,7 +458,11 @@
                                         {{ done.status }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">{{ done.latitude }}, {{ done.longitude }}</td>
+                                <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
+                                    <span class="place-label" data-lat="{{ done.latitude }}" data-lng="{{ done.longitude }}">
+                                        {{ done.location_name or (done.latitude ~ ', ' ~ done.longitude) }}
+                                    </span>
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -490,6 +512,46 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- Phone-style Message Context Menu (Copy, Star, Forward, Delete) -->
+    <div id="gar-msg-menu-backdrop" onclick="closeGarMsgMenu()"
+         class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]"></div>
+    <div id="gar-msg-context-menu"
+         class="hidden fixed z-50 w-52 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 shadow-2xl overflow-hidden text-xs font-bold">
+        <button type="button" onclick="handleGarMenuAction('copy')"
+                class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
+            <span>Copy</span>
+            <i class="fa-regular fa-copy text-slate-400"></i>
+        </button>
+        <button type="button" onclick="handleGarMenuAction('star')"
+                class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
+            <span id="gar-menu-star-label">Star</span>
+            <i class="fa-regular fa-star text-amber-400"></i>
+        </button>
+        <button type="button" onclick="handleGarMenuAction('forward')"
+                class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
+            <span>Forward</span>
+            <i class="fa-solid fa-share text-blue-400"></i>
+        </button>
+        <button type="button" onclick="handleGarMenuAction('delete')"
+                class="w-full px-4 py-3 hover:bg-red-950/60 text-red-400 flex items-center justify-between">
+            <span>Delete</span>
+            <i class="fa-regular fa-trash-can"></i>
+        </button>
+    </div>
+
+    <!-- Forward Modal -->
+    <div id="gar-forward-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3 text-slate-100 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold">Forward kwenda Mteja</h3>
+                <button type="button" onclick="document.getElementById('gar-forward-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="gar-forward-targets" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
         </div>
     </div>
 
@@ -548,16 +610,109 @@
     </div>
 
     <script>
+        const ACTIVE_JOBS_META = {
+            {% for job in active_jobs %}
+            "{{ job.incident_id }}": {
+                incidentId: {{ job.incident_id }},
+                customerName: {{ (job.customer_name or 'Mteja') | tojson }},
+                customerPhone: {{ (job.customer_phone or '') | tojson }},
+                problemDescription: {{ (job.problem_description or job.incident_type or '') | tojson }},
+                videoUrl: {{ (job.video_url or '') | tojson }},
+                photoUrl: {{ (job.photo_url or '') | tojson }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        };
+
         let ataChartInstance = null;
         let trendChartInstance = null;
-        let activeRoomId = "{{ (active_jobs[0].incident_id if active_jobs else (incoming_requests[0].incident_id if incoming_requests else 'general')) }}";
-        let activeCustomerName = "{{ ((active_jobs[0].customer_name if active_jobs else (incoming_requests[0].customer_name if incoming_requests else 'Mteja')) or 'Mteja') | replace("'", "\\'") }}";
-        let activeCustomerPhone = "{{ ((active_jobs[0].customer_phone if active_jobs else (incoming_requests[0].customer_phone if incoming_requests else '')) or '') }}";
+        let activeRoomId = {{ active_jobs[0].incident_id if active_jobs else 'null' }};
+        let activeCustomerName = {{ ((active_jobs[0].customer_name if active_jobs else '') or 'Mteja') | tojson }};
+        let activeCustomerPhone = {{ ((active_jobs[0].customer_phone if active_jobs else '') or '') | tojson }};
         let garageWs = null;
         let garageAttachment = null;
-        let lastGarageMsgDay = null;
+        let lastGarageTimeBucket = null;
         let garageCallStream = null;
         let garageCallMode = 'audio';
+        let activeCommTabOpen = false;
+        let selectedGarBubbleCtx = null;
+
+        const renderedGarageMsgIds = new Set();
+        const pendingGarageClientIds = new Set();
+        const garageRoomSockets = {};
+        const garageOutgoingQueue = {};
+        const starredGarMsgIds = new Set(JSON.parse(localStorage.getItem('okoa_gar_starred') || '[]'));
+
+        function rememberGarageMsgId(id) {
+            if (id === null || id === undefined) return false;
+            const k = String(id);
+            if (renderedGarageMsgIds.has(k)) return true;
+            renderedGarageMsgIds.add(k);
+            return false;
+        }
+
+        function syncGarGlobalUnreadDots() {
+            const anyUnread = document.querySelectorAll('[id^="gar-room-dot-"]:not(.hidden)').length > 0;
+            document.getElementById('comm-tab-unread-dot').classList.toggle('hidden', !anyUnread);
+        }
+
+        function markGarRoomUnread(roomId, previewText = "") {
+            const idStr = String(roomId);
+            const list = document.getElementById('garage-customers-list');
+            const row = document.getElementById(`gar-room-item-${idStr}`);
+            if (row && list) {
+                list.prepend(row);
+            }
+            if (previewText) {
+                const prevEl = document.getElementById(`gar-room-preview-${idStr}`);
+                if (prevEl) {
+                    prevEl.innerText = previewText;
+                    prevEl.classList.add('text-blue-500', 'font-bold');
+                }
+            }
+            const isCurrentlyViewing = activeCommTabOpen && String(activeRoomId) === idStr;
+            if (!isCurrentlyViewing) {
+                const dot = document.getElementById(`gar-room-dot-${idStr}`);
+                if (dot) dot.classList.remove('hidden');
+            }
+            syncGarGlobalUnreadDots();
+        }
+
+        function clearGarRoomUnread(roomId) {
+            const idStr = String(roomId);
+            const dot = document.getElementById(`gar-room-dot-${idStr}`);
+            if (dot) dot.classList.add('hidden');
+            const prevEl = document.getElementById(`gar-room-preview-${idStr}`);
+            if (prevEl) prevEl.classList.remove('text-blue-500', 'font-bold');
+            syncGarGlobalUnreadDots();
+        }
+
+        function formatGarRelativeLastSeen(isoStr) {
+            if (!isoStr) return 'Offline';
+            const dt = new Date(isoStr);
+            const diffMins = Math.max(1, Math.floor((Date.now() - dt.getTime()) / 60000));
+            if (diffMins < 60) return `Active ${diffMins}m ago`;
+            const diffHrs = Math.floor(diffMins / 60);
+            if (diffHrs < 24) return `Active ${diffHrs}h ago`;
+            return `Active ${Math.floor(diffHrs / 24)}d ago`;
+        }
+
+        function updateGarPeerPresenceUI(roomId, online, lastSeenIso = null) {
+            const idStr = String(roomId);
+            const rowOnlineDot = document.getElementById(`gar-room-online-${idStr}`);
+            if (rowOnlineDot) rowOnlineDot.classList.toggle('hidden', !online);
+
+            if (String(activeRoomId) === idStr) {
+                const headerDot = document.getElementById('comm-header-online-dot');
+                const statusEl = document.getElementById('comm-customer-status');
+                if (headerDot) headerDot.classList.toggle('hidden', !online);
+                if (statusEl) {
+                    statusEl.innerText = online ? 'Active now' : formatGarRelativeLastSeen(lastSeenIso);
+                    statusEl.className = online
+                        ? "text-emerald-500 dark:text-emerald-400 font-semibold"
+                        : "text-slate-400 font-medium";
+                }
+            }
+        }
 
         function isDarkMode() {
             return document.documentElement.classList.contains("dark");
@@ -688,82 +843,341 @@
         }
 
         function switchTab(tabName) {
+            activeCommTabOpen = (tabName === "comm");
             document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
             document.querySelectorAll(".tab-btn").forEach(btn => {
-                btn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white";
+                btn.className = "tab-btn relative px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white";
             });
 
             const content = document.getElementById("tab-content-" + tabName);
             const activeBtn = document.getElementById("tab-btn-" + tabName);
             if (content) content.classList.remove("hidden");
             if (activeBtn) {
-                activeBtn.className = "tab-btn px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800";
+                activeBtn.className = "tab-btn relative px-4 py-2.5 text-sm font-bold rounded-t-lg border-b-2 border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-slate-800";
+            }
+            if (tabName === "comm" && activeRoomId) {
+                clearGarRoomUnread(activeRoomId);
             }
             if (tabName === "history") {
                 renderOrUpdateCharts();
             }
         }
 
-        function formatGarageDayLabel(dateObj) {
-            const lang = localStorage.getItem("okoarepair_lang") || "sw";
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const msgDay = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-            const diffDays = Math.round((today - msgDay) / (1000 * 60 * 60 * 24));
-
-            if (diffDays === 0) return lang === "sw" ? "Leo" : "Today";
-            if (diffDays === 1) return lang === "sw" ? "Jana" : "Yesterday";
-            if (diffDays > 1 && diffDays < 7) {
-                return dateObj.toLocaleDateString(lang === "sw" ? "sw-TZ" : "en-US", { weekday: "long" });
+        async function resolvePlaceName(lat, lng, targetEl) {
+            if (!targetEl || lat === null || lng === null || lat === undefined || lng === undefined) return;
+            const cleanLat = String(lat).trim();
+            const cleanLng = String(lng).trim();
+            if (!cleanLat || !cleanLng || cleanLat === "None" || cleanLng === "None") return;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3000);
+            try {
+                const res = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(cleanLat)}&lon=${encodeURIComponent(cleanLng)}`,
+                    { headers: { "Accept": "application/json" }, signal: controller.signal }
+                );
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.display_name) {
+                    const parts = data.display_name.split(",").slice(0, 3).map(s => s.trim()).filter(Boolean);
+                    if (parts.length) {
+                        targetEl.innerText = parts.join(", ");
+                    }
+                }
+            } catch (e) {} finally {
+                clearTimeout(timer);
             }
-            return dateObj.toLocaleDateString(lang === "sw" ? "sw-TZ" : "en-US", {
-                day: "numeric", month: "short", year: "numeric"
+        }
+
+        function formatGarCenterTimestamp(dateObj) {
+            const now = new Date();
+            const isToday = dateObj.toDateString() === now.toDateString();
+            const timeStr = dateObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            if (isToday) return timeStr;
+            const dayStr = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+            return `${dayStr} ${timeStr}`;
+        }
+
+        function maybeInsertGarCenterTimestamp(area, dateObj) {
+            const bucket = `${dateObj.toDateString()}_${dateObj.getHours()}_${Math.floor(dateObj.getMinutes() / 15)}`;
+            if (lastGarageTimeBucket === bucket) return;
+            lastGarageTimeBucket = bucket;
+
+            const stamp = document.createElement('div');
+            stamp.className = "text-center my-3";
+            stamp.innerHTML = `<span class="text-[11px] font-medium text-slate-400">${formatGarCenterTimestamp(dateObj)}</span>`;
+            area.appendChild(stamp);
+        }
+
+        function openGarMsgMenu(event, ctx) {
+            event.stopPropagation();
+            selectedGarBubbleCtx = ctx;
+            const isStarred = ctx.msgId && starredGarMsgIds.has(String(ctx.msgId));
+            document.getElementById('gar-menu-star-label').innerText = isStarred ? 'Unstar' : 'Star';
+
+            const menu = document.getElementById('gar-msg-context-menu');
+            const backdrop = document.getElementById('gar-msg-menu-backdrop');
+            backdrop.classList.remove('hidden');
+            menu.classList.remove('hidden');
+
+            const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+            const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+            const left = Math.min(window.innerWidth - 220, Math.max(12, clientX - 80));
+            const top = Math.min(window.innerHeight - 210, Math.max(12, clientY - 20));
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+        }
+
+        function closeGarMsgMenu() {
+            document.getElementById('gar-msg-context-menu').classList.add('hidden');
+            document.getElementById('gar-msg-menu-backdrop').classList.add('hidden');
+        }
+
+        async function handleGarMenuAction(action) {
+            const ctx = selectedGarBubbleCtx;
+            closeGarMsgMenu();
+            if (!ctx) return;
+
+            if (action === 'copy') {
+                const toCopy = ctx.text || (ctx.attachment ? ctx.attachment.url : '');
+                if (toCopy && navigator.clipboard) {
+                    await navigator.clipboard.writeText(toCopy);
+                }
+            } else if (action === 'star') {
+                if (!ctx.msgId) return;
+                const key = String(ctx.msgId);
+                if (starredGarMsgIds.has(key)) {
+                    starredGarMsgIds.delete(key);
+                    if (ctx.starBadge) ctx.starBadge.classList.add('hidden');
+                } else {
+                    starredGarMsgIds.add(key);
+                    if (ctx.starBadge) ctx.starBadge.classList.remove('hidden');
+                }
+                localStorage.setItem('okoa_gar_starred', JSON.stringify([...starredGarMsgIds]));
+            } else if (action === 'forward') {
+                const targetsEl = document.getElementById('gar-forward-targets');
+                targetsEl.innerHTML = '';
+                Object.values(ACTIVE_JOBS_META).forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-blue-600 transition flex items-center justify-between text-xs font-bold";
+                    btn.innerHTML = `<span>${item.customerName}</span><span class="text-[10px] opacity-75">INC-${item.incidentId}</span>`;
+                    btn.onclick = async () => {
+                        document.getElementById('gar-forward-modal').classList.add('hidden');
+                        await forwardMessageToGarRoom(item.incidentId, ctx.text, ctx.attachment);
+                    };
+                    targetsEl.appendChild(btn);
+                });
+                document.getElementById('gar-forward-modal').classList.remove('hidden');
+            } else if (action === 'delete') {
+                await deleteGarMessageForMe(ctx.wrapperEl.dataset.msgId || ctx.msgId, ctx.wrapperEl);
+            }
+        }
+
+        function sendOrQueueSocketPayload(roomId, payloadObj) {
+            const idStr = String(roomId);
+            const sock = ensureGarageRoomSocket(idStr);
+            const raw = JSON.stringify(payloadObj);
+            if (sock && sock.readyState === WebSocket.OPEN) {
+                sock.send(raw);
+            } else {
+                if (!garageOutgoingQueue[idStr]) garageOutgoingQueue[idStr] = [];
+                garageOutgoingQueue[idStr].push(raw);
+            }
+        }
+
+        async function forwardMessageToGarRoom(targetRoomId, text, attachment) {
+            const nowIso = new Date().toISOString();
+            const clientMsgId = "gfwd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+            if (String(targetRoomId) === String(activeRoomId)) {
+                pendingGarageClientIds.add(clientMsgId);
+                appendGarageBubble({
+                    clientMsgId,
+                    text: text || '',
+                    attachment: attachment || null,
+                    mine: true,
+                    timestamp: nowIso
+                });
+            }
+            sendOrQueueSocketPayload(targetRoomId, {
+                type: 'chat',
+                client_msg_id: clientMsgId,
+                text: text || '',
+                attachment: attachment || null,
+                timestamp: nowIso
             });
         }
 
-        function openCustomerComm(roomId, customerName, customerPhone) {
-            activeRoomId = String(roomId || "general");
-            activeCustomerName = customerName || "Mteja";
-            activeCustomerPhone = customerPhone || "";
+        async function deleteGarMessageForMe(msgId, wrapperEl) {
+            if (!msgId) {
+                if (wrapperEl) wrapperEl.remove();
+                return;
+            }
+            try {
+                const res = await fetch(`/chat/messages/${encodeURIComponent(msgId)}/delete`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role: 'garage' })
+                });
+                if (res.ok && wrapperEl) {
+                    wrapperEl.remove();
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function attachGarLongPressAndClick(targetEl, getCtxFn) {
+            let pressTimer = null;
+            targetEl.addEventListener('click', (e) => {
+                if (e.target.closest('video, a')) return;
+                openGarMsgMenu(e, getCtxFn());
+            });
+            targetEl.addEventListener('touchstart', (e) => {
+                pressTimer = setTimeout(() => openGarMsgMenu(e, getCtxFn()), 450);
+            }, { passive: true });
+            targetEl.addEventListener('touchend', () => clearTimeout(pressTimer));
+            targetEl.addEventListener('touchmove', () => clearTimeout(pressTimer));
+        }
+
+        async function loadGarageChatHistory(roomId) {
+            const area = document.getElementById("garage-messages-area");
+            area.innerHTML = "";
+            lastGarageTimeBucket = null;
+            renderedGarageMsgIds.clear();
+
+            try {
+                const res = await fetch(`/chat/history/${encodeURIComponent(roomId)}?role=garage`, {
+                    credentials: "include"
+                });
+                if (!res.ok) return;
+                const messages = await res.json();
+                messages.forEach(m => {
+                    const isMine = m.sender_role === "garage";
+                    appendGarageBubble({
+                        msgId: m.id,
+                        text: m.text || "",
+                        attachment: m.attachment || null,
+                        mine: isMine,
+                        timestamp: m.timestamp
+                    });
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function ensureGarageRoomSocket(roomId) {
+            const idStr = String(roomId);
+            if (garageRoomSockets[idStr] && (garageRoomSockets[idStr].readyState === WebSocket.OPEN || garageRoomSockets[idStr].readyState === WebSocket.CONNECTING)) {
+                return garageRoomSockets[idStr];
+            }
+            const proto = location.protocol === "https:" ? "wss" : "ws";
+            const sock = new WebSocket(`${proto}://${location.host}/ws/connect/${idStr}?role=garage`);
+            garageRoomSockets[idStr] = sock;
+            garageWs = sock;
+
+            sock.onopen = () => {
+                const q = garageOutgoingQueue[idStr] || [];
+                while (q.length > 0 && sock.readyState === WebSocket.OPEN) {
+                    sock.send(q.shift());
+                }
+            };
+
+            sock.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === "presence") {
+                    updateGarPeerPresenceUI(idStr, Boolean(payload.online), payload.last_seen);
+                    return;
+                }
+                if (payload.type === "chat") {
+                    const isMine = payload.sender_role === "garage";
+                    if (payload.client_msg_id && pendingGarageClientIds.has(payload.client_msg_id)) {
+                        pendingGarageClientIds.delete(payload.client_msg_id);
+                        if (payload.id) rememberGarageMsgId(payload.id);
+                        const existing = document.querySelector(`[data-client-msg-id="${payload.client_msg_id}"]`);
+                        if (existing && payload.id) existing.dataset.msgId = String(payload.id);
+                        return;
+                    }
+
+                    const previewTxt = payload.text || (payload.attachment ? `[${payload.attachment.kind}]` : "");
+                    if (!isMine) {
+                        markGarRoomUnread(idStr, previewTxt);
+                    }
+
+                    if (String(activeRoomId) === idStr) {
+                        appendGarageBubble({
+                            msgId: payload.id || null,
+                            text: payload.text || "",
+                            attachment: payload.attachment || null,
+                            mine: isMine,
+                            timestamp: payload.timestamp || new Date().toISOString()
+                        });
+                    }
+                }
+            };
+            return sock;
+        }
+
+        function openCustomerCommById(roomId) {
+            const m = ACTIVE_JOBS_META[String(roomId)] || {};
+            openCustomerComm(roomId, m.customerName || "Mteja", m.customerPhone || "", true);
+        }
+
+        async function openCustomerComm(roomId, customerName, customerPhone, shouldSwitchTab = true) {
+            if (!roomId) return;
+            activeRoomId = String(roomId);
+            const meta = ACTIVE_JOBS_META[activeRoomId] || {};
+            activeCustomerName = customerName || meta.customerName || "Mteja";
+            activeCustomerPhone = customerPhone || meta.customerPhone || "";
 
             document.getElementById("comm-customer-name").innerText = activeCustomerName;
             const phoneLink = document.getElementById("comm-customer-phone-link");
-            phoneLink.innerText = activeCustomerPhone || "";
+            phoneLink.innerText = activeCustomerPhone ? `• ${activeCustomerPhone}` : "";
             phoneLink.href = activeCustomerPhone ? `tel:${activeCustomerPhone}` : "#";
 
-            document.getElementById("garage-messages-area").innerHTML = "";
-            lastGarageMsgDay = null;
-            connectGarageSocket();
-            switchTab("comm");
-        }
+            clearGarRoomUnread(activeRoomId);
+            await loadGarageChatHistory(activeRoomId);
+            garageWs = ensureGarageRoomSocket(activeRoomId);
 
-        function connectGarageSocket() {
-            const proto = location.protocol === "https:" ? "wss" : "ws";
-            if (garageWs) garageWs.close();
-            garageWs = new WebSocket(`${proto}://${location.host}/ws/connect/${activeRoomId}`);
-            garageWs.onmessage = (event) => {
-                const payload = JSON.parse(event.data);
-                if (payload.type === "chat") {
-                    appendGarageBubble({
-                        text: payload.text || "",
-                        attachment: payload.attachment || null,
-                        mine: false,
-                        timestamp: payload.timestamp || new Date().toISOString()
-                    });
+            try {
+                const presRes = await fetch(`/chat/presence/${encodeURIComponent(activeRoomId)}?role=garage`, { credentials: "include" });
+                if (presRes.ok) {
+                    const p = await presRes.json();
+                    updateGarPeerPresenceUI(activeRoomId, Boolean(p.online), p.last_seen);
                 }
-            };
+            } catch (e) {}
+
+            if (shouldSwitchTab) {
+                switchTab("comm");
+            }
         }
 
-        function handleGarageAttachment(event, kind) {
+        async function handleGarageAttachment(event, kind) {
             const file = event.target.files[0];
             if (!file) return;
+            if (!activeRoomId) {
+                alert("Chagua mteja kwanza kabla ya kupakia faili.");
+                return;
+            }
+            const fd = new FormData();
+            fd.append("file", file);
+            const res = await fetch(`/chat/upload-media/${encodeURIComponent(activeRoomId)}?role=garage`, {
+                method: "POST",
+                credentials: "include",
+                body: fd
+            });
+            if (!res.ok) {
+                alert("Imeshindwa kupakia faili.");
+                return;
+            }
+            const uploaded = await res.json();
             garageAttachment = {
-                kind,
-                file,
-                name: file.name,
-                url: URL.createObjectURL(file)
+                kind: uploaded.kind || kind,
+                name: uploaded.name || file.name,
+                url: uploaded.url
             };
-            document.getElementById("garage-attachment-label").innerText = `${kind.toUpperCase()}: ${file.name}`;
+            document.getElementById("garage-attachment-label").innerText = `${garageAttachment.kind.toUpperCase()}: ${garageAttachment.name}`;
             document.getElementById("garage-attachment-bar").classList.remove("hidden");
         }
 
@@ -776,42 +1190,47 @@
             document.getElementById("garage-attachment-label").innerText = "";
         }
 
-        function appendGarageBubble({ text = "", attachment = null, mine = true, timestamp = null }) {
+        function appendGarageBubble({ msgId = null, clientMsgId = null, text = "", attachment = null, mine = true, timestamp = null }) {
+            if (msgId !== null && msgId !== undefined && rememberGarageMsgId(msgId)) {
+                return;
+            }
+
             const area = document.getElementById("garage-messages-area");
             const dt = timestamp ? new Date(timestamp) : new Date();
-            const dayKey = dt.toDateString();
-
-            if (lastGarageMsgDay !== dayKey) {
-                lastGarageMsgDay = dayKey;
-                const divider = document.createElement("div");
-                divider.className = "flex items-center gap-3 my-2";
-                divider.innerHTML = `
-                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
-                    <span class="text-[11px] font-semibold text-slate-400 px-2">${formatGarageDayLabel(dt)}</span>
-                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
-                `;
-                area.appendChild(divider);
-            }
+            maybeInsertGarCenterTimestamp(area, dt);
 
             const wrapper = document.createElement("div");
             wrapper.className = mine ? "flex flex-col items-end" : "flex flex-col items-start";
+            if (msgId) wrapper.dataset.msgId = String(msgId);
+            if (clientMsgId) wrapper.dataset.clientMsgId = String(clientMsgId);
+
+            const row = document.createElement("div");
+            row.className = mine ? "flex items-end justify-end gap-2 max-w-[78%]" : "flex items-end justify-start gap-2 max-w-[78%]";
+
+            if (!mine) {
+                const avatar = document.createElement("div");
+                avatar.className = "w-7 h-7 rounded-full bg-emerald-600/20 text-emerald-500 flex items-center justify-center text-[11px] shrink-0";
+                avatar.innerHTML = `<i class="fa-solid fa-user"></i>`;
+                row.appendChild(avatar);
+            }
 
             const bubble = document.createElement("div");
             bubble.className = mine
-                ? "w-fit max-w-[75%] bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 space-y-1.5 break-words"
-                : "w-fit max-w-[75%] bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-2xl rounded-bl-sm px-3.5 py-2 space-y-1.5 break-words";
+                ? "cursor-pointer select-none w-fit bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 space-y-1.5 break-words"
+                : "cursor-pointer select-none w-fit bg-[#22C55E] text-white rounded-2xl rounded-bl-sm px-3.5 py-2 space-y-1.5 break-words";
 
-            if (attachment) {
+            if (attachment && attachment.url) {
                 if (attachment.kind === "image") {
                     const img = document.createElement("img");
                     img.src = attachment.url;
-                    img.className = "max-h-44 rounded-xl object-cover";
+                    img.className = "max-h-48 rounded-xl object-cover";
                     bubble.appendChild(img);
                 } else if (attachment.kind === "video") {
                     const vid = document.createElement("video");
                     vid.src = attachment.url;
                     vid.controls = true;
-                    vid.className = "max-h-44 rounded-xl bg-black";
+                    vid.playsinline = true;
+                    vid.className = "max-h-48 rounded-xl bg-black w-full";
                     bubble.appendChild(vid);
                 } else {
                     const link = document.createElement("a");
@@ -829,12 +1248,22 @@
                 bubble.appendChild(p);
             }
 
-            const timeSpan = document.createElement("span");
-            timeSpan.className = "text-[10px] text-slate-400 mt-1 px-1";
-            timeSpan.innerText = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            const starBadge = document.createElement("span");
+            const isInitiallyStarred = msgId && starredGarMsgIds.has(String(msgId));
+            starBadge.className = `${isInitiallyStarred ? "" : "hidden"} text-[10px] text-amber-400 mt-0.5 px-1`;
+            starBadge.innerHTML = `<i class="fa-solid fa-star"></i>`;
 
-            wrapper.appendChild(bubble);
-            wrapper.appendChild(timeSpan);
+            attachGarLongPressAndClick(bubble, () => ({
+                msgId: wrapper.dataset.msgId || msgId,
+                text,
+                attachment,
+                wrapperEl: wrapper,
+                starBadge
+            }));
+
+            row.appendChild(bubble);
+            wrapper.appendChild(row);
+            wrapper.appendChild(starBadge);
             area.appendChild(wrapper);
             area.scrollTop = area.scrollHeight;
         }
@@ -844,21 +1273,22 @@
             const input = document.getElementById("garage-chat-input");
             const text = input.value.trim();
             if (!text && !garageAttachment) return;
+            if (!activeRoomId) return;
 
             const att = garageAttachment ? { ...garageAttachment } : null;
             const nowIso = new Date().toISOString();
+            const clientMsgId = "gar_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+            pendingGarageClientIds.add(clientMsgId);
 
-            appendGarageBubble({ text, attachment: att, mine: true, timestamp: nowIso });
+            appendGarageBubble({ clientMsgId, text, attachment: att, mine: true, timestamp: nowIso });
 
-            if (garageWs && garageWs.readyState === WebSocket.OPEN) {
-                garageWs.send(JSON.stringify({
-                    type: "chat",
-                    text,
-                    attachment_name: att ? att.name : null,
-                    attachment_kind: att ? att.kind : null,
-                    timestamp: nowIso
-                }));
-            }
+            sendOrQueueSocketPayload(activeRoomId, {
+                type: "chat",
+                client_msg_id: clientMsgId,
+                text,
+                attachment: att,
+                timestamp: nowIso
+            });
 
             input.value = "";
             clearGarageAttachment();
@@ -956,6 +1386,7 @@
                     try {
                         await fetch("/garage/update-location", {
                             method: "POST",
+                            credentials: "include",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ latitude: lat, longitude: lng })
                         });
@@ -964,23 +1395,31 @@
                 () => {
                     if (gpsText) gpsText.innerText = "Enable browser location";
                 },
-                { enableHighAccuracy: true }
+                { enableHighAccuracy: true, timeout: 5000 }
             );
         }
 
         async function respondJob(incidentId, action) {
             if (action === "REJECT" && !confirm("Confirm reject?")) return;
-            const res = await fetch(`/garage/requests/${incidentId}/respond`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action })
-            });
-            const data = await res.json();
-            if (res.ok) {
-                alert(data.message);
-                window.location.reload();
-            } else {
-                alert(data.detail || "Error");
+            try {
+                const res = await fetch(`/garage/requests/${incidentId}/respond`, {
+                    method: "POST",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    if (action === "ACCEPT") {
+                        localStorage.setItem("okoarepair_open_comm_room", String(data.incident_id || incidentId));
+                    }
+                    alert(data.message || "Imefanikiwa.");
+                    window.location.reload();
+                } else {
+                    alert(data.detail || `Imeshindikana (${res.status}).`);
+                }
+            } catch (err) {
+                alert("Hitilafu ya mtandao wakati wa kutuma jibu.");
             }
         }
 
@@ -1027,11 +1466,23 @@
             applyTheme(savedTheme === "dark");
             setLanguage(localStorage.getItem("okoarepair_lang") || "sw");
             syncLiveGarageLocation();
-            document.getElementById("comm-customer-name").innerText = activeCustomerName;
-            const phoneLink = document.getElementById("comm-customer-phone-link");
-            phoneLink.innerText = activeCustomerPhone || "";
-            phoneLink.href = activeCustomerPhone ? `tel:${activeCustomerPhone}` : "#";
-            connectGarageSocket();
+            document.querySelectorAll(".place-label").forEach(el => {
+                resolvePlaceName(el.getAttribute("data-lat"), el.getAttribute("data-lng"), el);
+            });
+
+            Object.keys(ACTIVE_JOBS_META).forEach(id => ensureGarageRoomSocket(id));
+
+            const pendingOpenRoom = localStorage.getItem("okoarepair_open_comm_room");
+            if (pendingOpenRoom) {
+                localStorage.removeItem("okoarepair_open_comm_room");
+                if (ACTIVE_JOBS_META[pendingOpenRoom]) {
+                    const m = ACTIVE_JOBS_META[pendingOpenRoom];
+                    openCustomerComm(m.incidentId, m.customerName, m.customerPhone, true);
+                }
+            } else if (activeRoomId) {
+                openCustomerComm(activeRoomId, activeCustomerName, activeCustomerPhone, false);
+            }
+
             {% if incoming_requests %}
                 playAlarm();
             {% endif %}
