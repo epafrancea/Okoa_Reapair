@@ -26,20 +26,27 @@
 
     <!-- TOP NAVIGATION -->
     <header class="bg-slate-950/95 backdrop-blur text-white sticky top-0 z-50 border-b border-slate-800/90">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
-            <a href="/customer/home" class="flex items-center space-x-3 shrink-0">
-                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-lg font-black text-white shadow-lg shadow-blue-600/25">
-                    OR
-                </div>
-                <div>
-                    <span class="text-lg sm:text-xl font-black tracking-wider block leading-none">
-                        OKOA<span class="text-amber-400">REPAIR</span>
-                    </span>
-                    <span class="text-[10px] text-slate-400 font-semibold tracking-widest uppercase block mt-1">
-                        Roadside Rescue & Garage Network
-                    </span>
-                </div>
-            </a>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="toggleMobileHomeMenu()" aria-label="Toggle Menu"
+                        class="lg:hidden w-10 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shrink-0">
+                    <i id="mobile-home-menu-icon" class="fa-solid fa-bars text-sm"></i>
+                </button>
+
+                <a href="/customer/home" class="flex items-center space-x-2.5 shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 flex items-center justify-center text-base sm:text-lg font-black text-white shadow-lg shadow-blue-600/25">
+                        OR
+                    </div>
+                    <div>
+                        <span class="text-base sm:text-xl font-black tracking-wider block leading-none">
+                            OKOA<span class="text-amber-400">REPAIR</span>
+                        </span>
+                        <span class="hidden sm:block text-[10px] text-slate-400 font-semibold tracking-widest uppercase mt-1">
+                            Roadside Rescue & Garage Network
+                        </span>
+                    </div>
+                </a>
+            </div>
 
             <nav class="hidden lg:flex items-center space-x-7 text-sm font-semibold text-slate-200">
                 <a href="/customer/home" class="text-amber-400 font-bold">Home</a>
@@ -51,11 +58,22 @@
                 <a href="/garage/register" class="hover:text-blue-400 transition">Garages</a>
             </nav>
 
-            <a href="/customer/report-form"
-               class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 transition flex items-center gap-2">
+            <a href="/auth/login?next=/customer/report-form"
+               class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold px-3.5 sm:px-4 py-2.5 rounded-xl shadow-lg shadow-blue-600/25 transition flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <i class="fa-solid fa-phone-volume animate-bounce text-amber-300"></i>
                 <span>Report Incident</span>
             </a>
+        </div>
+
+        <!-- MOBILE DRAWER MENU -->
+        <div id="mobile-home-menu" class="hidden lg:hidden bg-slate-900 border-t border-slate-800 px-4 py-4 space-y-2 text-sm font-semibold">
+            <a href="/customer/home" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-amber-400 bg-slate-800/70">Home</a>
+            <a href="#how-it-works" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-slate-200 hover:bg-slate-800">How It Works</a>
+            <a href="#services" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-slate-200 hover:bg-slate-800">Services</a>
+            <a href="#roadmap" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-slate-200 hover:bg-slate-800">Roadmap</a>
+            <a href="/customer/about" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-slate-200 hover:bg-slate-800">About Us</a>
+            <a href="/insurer/register" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-slate-200 hover:bg-slate-800">Insurers</a>
+            <a href="/garage/register" onclick="closeMobileHomeMenu()" class="block py-2 px-3 rounded-lg text-slate-200 hover:bg-slate-800">Garages</a>
         </div>
     </header>
 
@@ -77,7 +95,7 @@
                 </p>
 
                 <div class="flex flex-wrap gap-4 pt-2">
-                    <a href="/customer/report-form"
+                    <a href="/auth/login?next=/customer/report-form"
                        class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-7 py-4 rounded-xl shadow-xl transition flex items-center gap-2.5 text-sm sm:text-base">
                         <i class="fa-solid fa-phone-volume animate-bounce"></i>
                         <span>Report Incident Now</span>
@@ -319,7 +337,7 @@
 
                 <div class="md:col-span-3 space-y-2.5 text-sm">
                     <p class="text-xs font-extrabold uppercase tracking-wider text-white mb-3">Portals</p>
-                    <a href="/customer/report-form" class="block hover:text-amber-400 transition">Report Incident</a>
+                    <a href="/auth/login?next=/customer/report-form" class="block hover:text-amber-400 transition">Report Incident</a>
                     <a href="/insurer/register" class="block hover:text-amber-400 transition">Insurer Registration</a>
                     <a href="/garage/register" class="block hover:text-amber-400 transition">Garage Registration</a>
                 </div>
@@ -337,5 +355,22 @@
             </div>
         </div>
     </footer>
+
+    <script>
+        function toggleMobileHomeMenu() {
+            const menu = document.getElementById("mobile-home-menu");
+            const icon = document.getElementById("mobile-home-menu-icon");
+            const isHidden = menu.classList.contains("hidden");
+            menu.classList.toggle("hidden", !isHidden);
+            icon.className = isHidden ? "fa-solid fa-xmark text-sm" : "fa-solid fa-bars text-sm";
+        }
+
+        function closeMobileHomeMenu() {
+            const menu = document.getElementById("mobile-home-menu");
+            const icon = document.getElementById("mobile-home-menu-icon");
+            menu.classList.add("hidden");
+            icon.className = "fa-solid fa-bars text-sm";
+        }
+    </script>
 </body>
 </html>

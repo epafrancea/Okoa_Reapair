@@ -9,16 +9,19 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         #map {
-            height: 270px;
+            height: clamp(250px, 42vh, 340px);
             width: 100%;
             z-index: 10;
         }
-        @media (min-width: 768px) { #map { height: 340px; } }
+        @media (min-width: 768px) {
+            #map {
+                height: 360px;
+            }
+        }
     </style>
 </head>
 <body id="body-root" class="bg-slate-950 text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
-    <!-- SIDEBAR DRAWER -->
     <div id="drawer-backdrop" onclick="closeDrawer()"
          class="hidden fixed inset-0 bg-black/65 z-50"></div>
 
@@ -59,9 +62,12 @@
                 </button>
 
                 <button type="button" onclick="switchTab('chat'); closeDrawer();" id="drawer-tab-chat"
-                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition">
-                    <i class="fa-solid fa-comments w-4 text-center text-emerald-400"></i>
-                    <span data-sw="Chat & Calls" data-en="Chat & Calls">Chat & Calls</span>
+                        class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition">
+                    <span class="flex items-center gap-3">
+                        <i class="fa-solid fa-comments w-4 text-center text-emerald-400"></i>
+                        <span data-sw="Chat & Calls" data-en="Chat & Calls">Chat & Calls</span>
+                    </span>
+                    <span id="drawer-chat-unread-dot" class="hidden w-2.5 h-2.5 rounded-full bg-[#007AFF]"></span>
                 </button>
 
                 <button type="button" onclick="switchTab('care'); closeDrawer();" id="drawer-tab-care"
@@ -83,13 +89,13 @@
         </div>
     </aside>
 
-    <!-- TOP HEADER -->
     <header id="top-header" class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 transition-colors duration-200">
-        <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
+        <div class="max-w-6xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-3">
                 <button type="button" onclick="openDrawer()" aria-label="Menu"
-                        class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white flex items-center justify-center transition">
+                        class="relative w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white flex items-center justify-center transition">
                     <i class="fa-solid fa-bars text-sm"></i>
+                    <span id="header-menu-unread-dot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#007AFF]"></span>
                 </button>
                 <span class="font-black text-base sm:text-lg tracking-wider">
                     OKOA<span class="text-amber-400">REPAIR</span>
@@ -112,40 +118,43 @@
         </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-4 py-5 sm:py-6 pb-28 space-y-6">
 
-        <!-- ========================================================= -->
-        <!-- 1. HOME: RAMANI + FOMU FUPI + PIGA PICHA + RECORD VIDEO   -->
-        <!-- ========================================================= -->
         <section id="panel-home" class="space-y-6">
-            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5 transition-colors duration-200">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-xl space-y-3.5 transition-colors duration-200">
                 <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-sm sm:text-base font-extrabold"
+                    <div class="min-w-0">
+                        <h2 class="text-sm sm:text-base font-extrabold truncate"
                             data-sw="Eneo Lako na Gereji za Karibu" data-en="Your Location & Nearby Garages">
                             Eneo Lako na Gereji za Karibu
                         </h2>
-                        <p id="gps-status-text" class="text-[11px] sm:text-xs text-blue-400"
+                        <p id="gps-status-text" class="text-[11px] sm:text-xs text-blue-400 truncate"
                            data-sw="Washa GPS au tafuta eneo (mfano: Mwenge, Mbezi)..."
                            data-en="Enable GPS or search an area (e.g., Mwenge, Mbezi)...">
                             Washa GPS au tafuta eneo (mfano: Mwenge, Mbezi)...
                         </p>
                     </div>
-                    <button type="button" onclick="locateCustomer()"
-                            class="shrink-0 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition"
-                            data-sw="GPS" data-en="GPS">GPS</button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleMapLayer()" id="map-layer-btn"
+                                class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl transition">
+                            🛰️ Satellite
+                        </button>
+                        <button type="button" onclick="locateCustomer()"
+                                class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 sm:px-3.5 py-2 rounded-xl transition"
+                                data-sw="GPS" data-en="GPS">GPS</button>
+                    </div>
                 </div>
 
                 <form onsubmit="searchAreaLocation(event)" class="flex gap-2">
                     <input type="text" id="area-search-input"
                            placeholder="Tafuta eneo, mfano: Mwenge, Mbezi..."
-                           class="field-input flex-1 bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                           class="field-input flex-1 min-w-0 bg-slate-800 text-white border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
                     <button type="submit"
                             class="shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition"
                             data-sw="Tafuta" data-en="Search">Tafuta</button>
                 </form>
 
-                <div id="map" class="rounded-xl overflow-hidden border border-slate-700"></div>
+                <div id="map" class="w-full rounded-xl overflow-hidden border border-slate-700"></div>
 
                 <div id="garages-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div data-subcard class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs opacity-75"
@@ -155,13 +164,13 @@
                 </div>
             </div>
 
-            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 transition-colors duration-200">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 transition-colors duration-200">
                 <div class="flex items-center justify-between gap-2">
                     <h1 class="text-lg sm:text-xl font-black"
                         data-sw="Omba Huduma ya Gereji" data-en="Request Garage Service">
                         Omba Huduma ya Gereji
                     </h1>
-                    <span class="text-xs font-extrabold text-amber-400" id="selected-garage-name">--</span>
+                    <span class="text-xs font-extrabold text-amber-400 truncate max-w-[45%]" id="selected-garage-name">--</span>
                 </div>
 
                 <form id="home-request-form" onsubmit="sendHomeRequest(event)" class="space-y-4">
@@ -225,9 +234,6 @@
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- 2. UMEBIMA: TAARIFA ZAKE + GARI + KAMPUNI YA BIMA          -->
-        <!-- ========================================================= -->
         <section id="panel-umebima" class="hidden max-w-3xl mx-auto">
             <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl space-y-5 transition-colors duration-200">
                 <div class="border-b border-slate-800 pb-3">
@@ -304,85 +310,137 @@
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- 3. CHAT & CALLS (WITH GARAGE)                           -->
-        <!-- ========================================================= -->
-        <section id="panel-chat" class="hidden max-w-4xl mx-auto">
-            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-3xl overflow-hidden shadow-xl flex flex-col h-[560px] transition-colors duration-200">
+        <!-- CHAT & CALLS: iMessage style (Blue = Customer right, Green = Garage left) -->
+        <section id="panel-chat" class="hidden max-w-6xl mx-auto">
+            <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-3xl overflow-hidden shadow-xl flex h-[580px] transition-colors duration-200">
 
-                <div class="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 font-black flex items-center justify-center text-sm">
-                            <i class="fa-solid fa-warehouse"></i>
+                <aside id="chat-garages-sidebar"
+                       class="w-full md:w-80 border-r border-slate-800/80 flex flex-col shrink-0">
+                    <div class="px-4 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
+                        <span class="text-sm font-extrabold"
+                              data-sw="Gereji Zilizokubali" data-en="Connected Garages">
+                            Gereji Zilizokubali
+                        </span>
+                        <span class="text-xs font-bold text-slate-400">{{ accepted_incidents | length }}</span>
+                    </div>
+
+                    <div id="accepted-garages-list" class="flex-1 overflow-y-auto p-2 space-y-1.5">
+                        {% if accepted_incidents %}
+                            {% for inc in accepted_incidents %}
+                            <button type="button"
+                                    id="cust-room-item-{{ inc.id }}"
+                                    onclick="openChatIncident({{ inc.id }}, '{{ (inc.garage_name or 'Garage') | replace("'", "\\'") }}', '{{ inc.garage_phone or '' }}', true)"
+                                    class="w-full text-left px-3 py-2.5 rounded-2xl hover:bg-slate-800/80 transition flex items-center gap-3">
+                                <div class="relative w-10 h-10 rounded-full bg-emerald-600/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">
+                                    <i class="fa-solid fa-warehouse text-xs"></i>
+                                    <span id="cust-room-online-{{ inc.id }}" class="hidden absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-xs sm:text-sm font-bold truncate">{{ inc.garage_name or 'Garage' }}</p>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span id="cust-room-dot-{{ inc.id }}" class="hidden w-2.5 h-2.5 rounded-full bg-[#007AFF]"></span>
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                                                INC-{{ inc.id }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p id="cust-room-preview-{{ inc.id }}" class="text-[11px] text-slate-400 truncate mt-0.5">
+                                        {{ inc.problem_description or inc.incident_type or 'Mawasiliano' }}
+                                    </p>
+                                </div>
+                            </button>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-4 text-xs text-slate-400 text-center">
+                                <span data-sw="Ukishatuma video/picha na gereji ikakubali, jina la gereji na meseji vitaonekana hapa."
+                                      data-en="Once a garage accepts your request, it and your messages will appear here.">
+                                    Ukishatuma video/picha na gereji ikakubali, jina la gereji na meseji vitaonekana hapa.
+                                </span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </aside>
+
+                <div id="chat-thread-pane" class="hidden md:flex flex-1 flex-col h-full overflow-hidden">
+                    <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button type="button" onclick="backToGaragesListMobile()"
+                                    class="md:hidden w-8 h-8 rounded-full bg-slate-800 text-slate-200 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-arrow-left text-xs"></i>
+                            </button>
+                            <div class="relative w-10 h-10 rounded-full bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 font-black flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-warehouse"></i>
+                                <span id="chat-header-online-dot" class="hidden absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 id="chat-garage-name" class="text-sm sm:text-base font-bold leading-tight truncate">Garage</h2>
+                                <div class="flex items-center gap-2 text-[11px]">
+                                    <span id="chat-peer-status" class="text-slate-400 font-medium">Offline</span>
+                                    <span id="chat-garage-phone" class="text-emerald-400 font-medium truncate"></span>
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <h2 id="chat-garage-name" class="text-sm sm:text-base font-bold leading-tight">Garage</h2>
-                            <p id="chat-garage-phone" class="text-[11px] text-emerald-400 font-medium"></p>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="openCallScreen('audio', getGarageTargetName())" title="Call"
+                                    class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                                <i class="fa-solid fa-phone text-xs"></i>
+                            </button>
+                            <button type="button" onclick="openCallScreen('video', getGarageTargetName())" title="Video Call"
+                                    class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                                <i class="fa-solid fa-video text-xs"></i>
+                            </button>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="openCallScreen('audio', getGarageTargetName())" title="Call"
-                                class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
-                            <i class="fa-solid fa-phone text-xs"></i>
+                    <div id="messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-[13px] sm:text-sm"></div>
+
+                    <div id="chat-attachment-bar" class="hidden px-4 py-2 border-t border-slate-800/80 bg-slate-950/50 flex items-center justify-between gap-2 text-xs">
+                        <span id="chat-attachment-label" class="truncate font-semibold text-blue-400"></span>
+                        <button type="button" onclick="clearChatAttachment()" class="text-red-400 hover:text-red-300 font-bold">
+                            <i class="fa-solid fa-xmark"></i>
                         </button>
-                        <button type="button" onclick="openCallScreen('video', getGarageTargetName())" title="Video Call"
-                                class="w-9 h-9 rounded-full bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white flex items-center justify-center transition">
+                    </div>
+
+                    <input type="file" id="chat-photo-input" accept="image/*" class="hidden" onchange="handleChatAttachment(event, 'image')">
+                    <input type="file" id="chat-video-input" accept="video/*" class="hidden" onchange="handleChatAttachment(event, 'video')">
+                    <input type="file" id="chat-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleChatAttachment(event, 'document')">
+
+                    <form onsubmit="sendChatMessage(event)" class="px-3 py-3 border-t border-slate-800/80 flex items-center gap-1.5 sm:gap-2">
+                        <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Photo"
+                                class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-blue-400 flex items-center justify-center shrink-0 transition">
+                            <i class="fa-regular fa-image text-xs"></i>
+                        </button>
+                        <button type="button" onclick="document.getElementById('chat-video-input').click()" title="Video"
+                                class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-indigo-400 flex items-center justify-center shrink-0 transition">
                             <i class="fa-solid fa-video text-xs"></i>
                         </button>
-                    </div>
+                        <button type="button" onclick="document.getElementById('chat-doc-input').click()" title="Document"
+                                class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-400 flex items-center justify-center shrink-0 transition">
+                            <i class="fa-solid fa-paperclip text-xs"></i>
+                        </button>
+
+                        <div class="field-input flex-1 flex items-center gap-2 bg-slate-800 text-white border border-slate-700 rounded-full px-3.5 py-2">
+                            <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
+                            <input type="text" id="chat-input"
+                                   placeholder="iMessage"
+                                   class="w-full bg-transparent text-xs sm:text-sm focus:outline-none">
+                        </div>
+
+                        <button type="submit" aria-label="Send"
+                                class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0 transition shadow">
+                            <i class="fa-solid fa-arrow-up text-xs"></i>
+                        </button>
+                    </form>
                 </div>
-
-                <div id="messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-[13px] sm:text-sm"></div>
-
-                <div id="chat-attachment-bar" class="hidden px-4 py-2 border-t border-slate-800/80 bg-slate-950/50 flex items-center justify-between gap-2 text-xs">
-                    <span id="chat-attachment-label" class="truncate font-semibold text-blue-400"></span>
-                    <button type="button" onclick="clearChatAttachment()" class="text-red-400 hover:text-red-300 font-bold">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <input type="file" id="chat-photo-input" accept="image/*" class="hidden" onchange="handleChatAttachment(event, 'image')">
-                <input type="file" id="chat-video-input" accept="video/*" class="hidden" onchange="handleChatAttachment(event, 'video')">
-                <input type="file" id="chat-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleChatAttachment(event, 'document')">
-
-                <form onsubmit="sendChatMessage(event)" class="px-3 py-3 border-t border-slate-800/80 flex items-center gap-1.5 sm:gap-2">
-                    <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Photo"
-                            class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-blue-400 flex items-center justify-center shrink-0 transition">
-                        <i class="fa-regular fa-image text-xs"></i>
-                    </button>
-                    <button type="button" onclick="document.getElementById('chat-video-input').click()" title="Video"
-                            class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-indigo-400 flex items-center justify-center shrink-0 transition">
-                        <i class="fa-solid fa-video text-xs"></i>
-                    </button>
-                    <button type="button" onclick="document.getElementById('chat-doc-input').click()" title="Document"
-                            class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-400 flex items-center justify-center shrink-0 transition">
-                        <i class="fa-solid fa-paperclip text-xs"></i>
-                    </button>
-
-                    <div class="field-input flex-1 flex items-center gap-2 bg-slate-800 text-white border border-slate-700 rounded-full px-3.5 py-2">
-                        <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
-                        <input type="text" id="chat-input"
-                               placeholder="iMessage"
-                               class="w-full bg-transparent text-xs sm:text-sm focus:outline-none">
-                    </div>
-
-                    <button type="submit" aria-label="Send"
-                            class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0 transition shadow">
-                        <i class="fa-solid fa-arrow-up text-xs"></i>
-                    </button>
-                </form>
 
             </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- 4. CUSTOMER CARE (NAMBA MAALUMU + CHAT + CALL / VIDEO)    -->
-        <!-- ========================================================= -->
         <section id="panel-care" class="hidden max-w-4xl mx-auto">
             <div data-card class="bg-slate-900 text-slate-100 border border-slate-800 rounded-3xl overflow-hidden shadow-xl flex flex-col h-[560px] transition-colors duration-200">
 
-                <!-- HEADER YA CUSTOMER CARE + NAMBA MAALUMU -->
                 <div class="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between gap-3 flex-wrap">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-400 font-black flex items-center justify-center text-sm">
@@ -418,10 +476,8 @@
                     </div>
                 </div>
 
-                <!-- MESSAGES AREA YA CUSTOMER CARE -->
                 <div id="care-messages-area" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 text-[13px] sm:text-sm"></div>
 
-                <!-- INPUT BAR YA CUSTOMER CARE -->
                 <form onsubmit="sendCareMessage(event)" class="px-3.5 py-3 border-t border-slate-800/80 flex items-center gap-2.5">
                     <div class="field-input flex-1 flex items-center gap-2.5 bg-slate-800 text-white border border-slate-700 rounded-full px-4 py-2">
                         <i class="fa-regular fa-comment text-slate-400 text-xs"></i>
@@ -438,7 +494,89 @@
             </div>
         </section>
 
-        <!-- FULL CALL / VIDEO CALL OVERLAY -->
+        <input type="file" id="accepted-direct-photo" accept="image/*" capture="environment" class="hidden"
+               onchange="handleAcceptedDirectMedia(event, 'image')">
+        <input type="file" id="accepted-direct-video" accept="video/*" capture="environment" class="hidden"
+               onchange="handleAcceptedDirectMedia(event, 'video')">
+
+        <div id="garage-accepted-bar"
+             class="hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-3 sm:px-6 sm:pb-4 pointer-events-none">
+            <div class="max-w-3xl mx-auto bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 text-white rounded-2xl p-3.5 sm:p-4 shadow-2xl pointer-events-auto space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span data-sw="Gereji Imekubali Ombi" data-en="Garage Accepted Request">Gereji Imekubali Ombi</span>
+                        </span>
+                        <p id="accepted-garage-banner-name" class="text-sm font-black text-white truncate">Garage</p>
+                    </div>
+                    <button type="button" onclick="dismissAcceptedBar()"
+                            class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="document.getElementById('accepted-direct-photo').click()"
+                            class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-2.5 px-2.5 rounded-xl text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-camera"></i>
+                        <span data-sw="Take a Picture" data-en="Take a Picture">Take a Picture</span>
+                    </button>
+
+                    <button type="button" onclick="document.getElementById('accepted-direct-video').click()"
+                            class="bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2.5 px-2.5 rounded-xl text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-video"></i>
+                        <span data-sw="Take a Video" data-en="Take a Video">Take a Video</span>
+                    </button>
+
+                    <button type="button" onclick="goToGarageChatFromBar()"
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 px-2.5 rounded-xl text-[11px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-comments"></i>
+                        <span data-sw="Chat with Garage" data-en="Chat with Garage">Chat with Garage</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phone-style Message Context Menu (Copy, Star, Forward, Delete) -->
+        <div id="cust-msg-menu-backdrop" onclick="closeCustMsgMenu()"
+             class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]"></div>
+        <div id="cust-msg-context-menu"
+             class="hidden fixed z-50 w-52 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 shadow-2xl overflow-hidden text-xs font-bold">
+            <button type="button" onclick="handleCustMenuAction('copy')"
+                    class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
+                <span>Copy</span>
+                <i class="fa-regular fa-copy text-slate-400"></i>
+            </button>
+            <button type="button" onclick="handleCustMenuAction('star')"
+                    class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
+                <span id="cust-menu-star-label">Star</span>
+                <i class="fa-regular fa-star text-amber-400"></i>
+            </button>
+            <button type="button" onclick="handleCustMenuAction('forward')"
+                    class="w-full px-4 py-3 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800">
+                <span>Forward</span>
+                <i class="fa-solid fa-share text-blue-400"></i>
+            </button>
+            <button type="button" onclick="handleCustMenuAction('delete')"
+                    class="w-full px-4 py-3 hover:bg-red-950/60 text-red-400 flex items-center justify-between">
+                <span>Delete</span>
+                <i class="fa-regular fa-trash-can"></i>
+            </button>
+        </div>
+
+        <div id="cust-forward-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-3 text-slate-100 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold">Forward</h3>
+                    <button type="button" onclick="document.getElementById('cust-forward-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="cust-forward-targets" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+            </div>
+        </div>
+
         <div id="call-overlay" class="hidden fixed inset-0 z-50 bg-black/95 text-white flex flex-col justify-between p-5 sm:p-8">
             <div class="flex items-center justify-between">
                 <span id="call-type-badge" class="text-xs font-bold uppercase tracking-wider text-slate-400"></span>
@@ -499,9 +637,23 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        let currentRequestId = null;
+        const ACCEPTED_INCIDENTS_META = {
+            {% for inc in accepted_incidents %}
+            "{{ inc.id }}": {
+                id: {{ inc.id }},
+                garageName: "{{ (inc.garage_name or 'Garage') | replace('"', '\\"') | replace("'", "\\'") }}",
+                garagePhone: "{{ (inc.garage_phone or '') | replace('"', '\\"') | replace("'", "\\'") }}",
+                problemDescription: "{{ (inc.problem_description or inc.incident_type or '') | replace('"', '\\"') | replace("'", "\\'") }}",
+                photoUrl: "{{ (inc.photo_url or '') | replace('"', '\\"') }}",
+                videoUrl: "{{ (inc.video_url or '') | replace('"', '\\"') }}"
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        let currentRequestId = {{ latest_accepted_id if latest_accepted_id else 'null' }};
         let currentLang = localStorage.getItem('okoarepair_lang') || 'sw';
         let currentTheme = localStorage.getItem('okoarepair_theme') || 'dark';
+        let useSatellite = true;
         let capturedPhotoBlob = null;
         let capturedVideoBlob = null;
         let cameraStream = null;
@@ -513,16 +665,171 @@
         let lastChatDay = null;
         let lastCareDay = null;
         let ws = null;
-        let careWs = null;
+        let isChatTabVisible = false;
+        let selectedCustBubbleCtx = null;
+
+        const renderedChatIds = new Set();
+        const pendingClientMsgIds = new Set();
+        const custRoomSockets = {};
+        const starredCustMsgIds = new Set(JSON.parse(localStorage.getItem('okoa_cust_starred') || '[]'));
 
         const map = L.map('map').setView([-6.7924, 39.2083], 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
-        }).addTo(map);
+
+        const satelliteLayer = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
+        );
+
+        const streetLayer = L.tileLayer(
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
+        );
+
+        satelliteLayer.addTo(map);
+
+        function isMobileView() {
+            return window.innerWidth < 768;
+        }
+
+        function rememberChatId(id) {
+            if (id === null || id === undefined) return false;
+            const key = String(id);
+            if (renderedChatIds.has(key)) return true;
+            renderedChatIds.add(key);
+            return false;
+        }
+
+        function syncCustGlobalUnreadDots() {
+            const anyUnread = document.querySelectorAll('[id^="cust-room-dot-"]:not(.hidden)').length > 0;
+            document.getElementById('drawer-chat-unread-dot').classList.toggle('hidden', !anyUnread);
+            document.getElementById('header-menu-unread-dot').classList.toggle('hidden', !anyUnread);
+        }
+
+        function markRoomUnread(roomId, previewText = "") {
+            const idStr = String(roomId);
+            const list = document.getElementById('accepted-garages-list');
+            const row = document.getElementById(`cust-room-item-${idStr}`);
+            if (row && list) list.prepend(row);
+            if (previewText) {
+                const prevEl = document.getElementById(`cust-room-preview-${idStr}`);
+                if (prevEl) {
+                    prevEl.innerText = previewText;
+                    prevEl.classList.add('text-blue-400', 'font-bold');
+                }
+            }
+            if (!(isChatTabVisible && String(currentRequestId) === idStr)) {
+                const dot = document.getElementById(`cust-room-dot-${idStr}`);
+                if (dot) dot.classList.remove('hidden');
+            }
+            syncCustGlobalUnreadDots();
+        }
+
+        function clearRoomUnread(roomId) {
+            const idStr = String(roomId);
+            const dot = document.getElementById(`cust-room-dot-${idStr}`);
+            if (dot) dot.classList.add('hidden');
+            const prevEl = document.getElementById(`cust-room-preview-${idStr}`);
+            if (prevEl) prevEl.classList.remove('text-blue-400', 'font-bold');
+            syncCustGlobalUnreadDots();
+        }
+
+        function formatRelativeLastSeen(isoStr) {
+            if (!isoStr) return 'Offline';
+            const dt = new Date(isoStr);
+            const diffMins = Math.max(1, Math.floor((Date.now() - dt.getTime()) / 60000));
+            if (diffMins < 60) return `Active ${diffMins}m ago`;
+            const diffHrs = Math.floor(diffMins / 60);
+            if (diffHrs < 24) return `Active ${diffHrs}h ago`;
+            return `Active ${Math.floor(diffHrs / 24)}d ago`;
+        }
+
+        function updatePeerPresenceUI(roomId, online, lastSeenIso = null) {
+            const idStr = String(roomId);
+            const rowOnlineDot = document.getElementById(`cust-room-online-${idStr}`);
+            if (rowOnlineDot) rowOnlineDot.classList.toggle('hidden', !online);
+            if (String(currentRequestId) === idStr) {
+                const headerDot = document.getElementById('chat-header-online-dot');
+                const statusEl = document.getElementById('chat-peer-status');
+                if (headerDot) headerDot.classList.toggle('hidden', !online);
+                if (statusEl) {
+                    statusEl.innerText = online ? 'Active now' : formatRelativeLastSeen(lastSeenIso);
+                    statusEl.className = online ? "text-emerald-400 font-semibold" : "text-slate-400 font-medium";
+                }
+            }
+        }
+
+        function toggleMapLayer() {
+            const btn = document.getElementById('map-layer-btn');
+            if (useSatellite) {
+                map.removeLayer(satelliteLayer);
+                streetLayer.addTo(map);
+                useSatellite = false;
+                btn.innerText = '🛰️ Satellite';
+            } else {
+                map.removeLayer(streetLayer);
+                satelliteLayer.addTo(map);
+                useSatellite = true;
+                btn.innerText = '🗺️ Map';
+            }
+        }
 
         const customerMarker = L.marker([-6.7924, 39.2083], { draggable: true }).addTo(map);
         const garagesLayer = L.layerGroup().addTo(map);
+
+        function showGarageAcceptedBar(garageName) {
+            const resolvedName = garageName || getGarageTargetName();
+            document.getElementById('accepted-garage-banner-name').innerText = resolvedName;
+            document.getElementById('garage-accepted-bar').classList.remove('hidden');
+        }
+
+        function dismissAcceptedBar() {
+            document.getElementById('garage-accepted-bar').classList.add('hidden');
+        }
+
+        function goToGarageChatFromBar() {
+            dismissAcceptedBar();
+            switchTab('chat');
+            if (currentRequestId) {
+                const m = ACCEPTED_INCIDENTS_META[String(currentRequestId)];
+                openChatIncident(
+                    currentRequestId,
+                    m ? m.garageName : getGarageTargetName(),
+                    m ? m.garagePhone : '',
+                    true
+                );
+            }
+        }
+
+        async function uploadMediaToRoom(file) {
+            if (!currentRequestId) return null;
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await fetch(`/chat/upload-media/${encodeURIComponent(currentRequestId)}?role=customer`, {
+                method: 'POST',
+                credentials: 'include',
+                body: fd
+            });
+            if (!res.ok) return null;
+            return await res.json();
+        }
+
+        async function handleAcceptedDirectMedia(event, kind) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const uploaded = await uploadMediaToRoom(file);
+            if (uploaded && uploaded.url) {
+                pendingAttachment = {
+                    kind: uploaded.kind || kind,
+                    name: uploaded.name || file.name,
+                    url: uploaded.url
+                };
+                switchTab('chat');
+                document.getElementById('chat-attachment-label').innerText = `${pendingAttachment.kind.toUpperCase()}: ${pendingAttachment.name}`;
+                document.getElementById('chat-attachment-bar').classList.remove('hidden');
+            }
+            event.target.value = '';
+        }
 
         function openDrawer() {
             document.getElementById('drawer-backdrop').classList.remove('hidden');
@@ -534,14 +841,30 @@
             document.getElementById('nav-drawer').classList.add('-translate-x-full');
         }
 
+        function backToGaragesListMobile() {
+            document.getElementById('chat-thread-pane').classList.add('hidden');
+            document.getElementById('chat-garages-sidebar').classList.remove('hidden');
+        }
+
+        function showChatThreadPane(focusThread = true) {
+            const threadPane = document.getElementById('chat-thread-pane');
+            const sidebar = document.getElementById('chat-garages-sidebar');
+            threadPane.classList.remove('hidden');
+            threadPane.classList.add('flex');
+            if (isMobileView() && focusThread) {
+                sidebar.classList.add('hidden');
+            }
+        }
+
         function switchTab(tab) {
+            isChatTabVisible = (tab === 'chat');
             document.getElementById('panel-home').classList.toggle('hidden', tab !== 'home');
             document.getElementById('panel-umebima').classList.toggle('hidden', tab !== 'umebima');
             document.getElementById('panel-chat').classList.toggle('hidden', tab !== 'chat');
             document.getElementById('panel-care').classList.toggle('hidden', tab !== 'care');
 
-            const activeClass = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-left transition";
-            const idleClass = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition";
+            const activeClass = "w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-left transition";
+            const idleClass = "w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white text-left transition";
 
             document.getElementById('drawer-tab-home').className = tab === 'home' ? activeClass : idleClass;
             document.getElementById('drawer-tab-umebima').className = tab === 'umebima' ? activeClass : idleClass;
@@ -549,6 +872,16 @@
             document.getElementById('drawer-tab-care').className = tab === 'care' ? activeClass : idleClass;
 
             if (tab === 'home') setTimeout(() => map.invalidateSize(), 150);
+            if (tab === 'chat') {
+                if (currentRequestId) clearRoomUnread(currentRequestId);
+                if (isMobileView()) {
+                    document.getElementById('chat-garages-sidebar').classList.remove('hidden');
+                    document.getElementById('chat-thread-pane').classList.add('hidden');
+                } else if (currentRequestId) {
+                    const m = ACCEPTED_INCIDENTS_META[String(currentRequestId)];
+                    openChatIncident(currentRequestId, m ? m.garageName : getGarageTargetName(), m ? m.garagePhone : '', false);
+                }
+            }
         }
 
         function applyTheme() {
@@ -614,7 +947,7 @@
         }
 
         function getGarageTargetName() {
-            const name = document.getElementById('selected-garage-name').innerText;
+            const name = document.getElementById('chat-garage-name').innerText || document.getElementById('selected-garage-name').innerText;
             return name && name !== '--' ? name : 'Garage';
         }
 
@@ -622,8 +955,10 @@
             const name = g.name || 'Garage';
             document.getElementById('garage_id').value = g.id;
             document.getElementById('selected-garage-name').innerText = name;
-            document.getElementById('chat-garage-name').innerText = name;
-            document.getElementById('chat-garage-phone').innerText = g.phone || '';
+            if (!currentRequestId) {
+                document.getElementById('chat-garage-name').innerText = name;
+                document.getElementById('chat-garage-phone').innerText = g.phone || '';
+            }
         }
 
         async function fetchNearbyGarages(lat, lng) {
@@ -694,13 +1029,7 @@
             const res = await fetch(url);
             const results = await res.json();
             if (results && results.length > 0) {
-                setCoords(
-                    parseFloat(results[0].lat),
-                    parseFloat(results[0].lon),
-                    `Eneo: ${query}`,
-                    `Area: ${query}`,
-                    15
-                );
+                setCoords(parseFloat(results[0].lat), parseFloat(results[0].lon), `Eneo: ${query}`, `Area: ${query}`, 15);
             }
         }
 
@@ -806,26 +1135,62 @@
         async function sendHomeRequest(e) {
             e.preventDefault();
             const garageId = document.getElementById('garage_id').value;
+            const desc = document.getElementById('home_problem_description').value.trim();
             const fb = document.getElementById('home-feedback');
 
             const fd = new FormData();
             fd.append('garage_id', garageId);
-            fd.append('problem_description', document.getElementById('home_problem_description').value.trim());
+            fd.append('problem_description', desc);
             fd.append('latitude', document.getElementById('latitude').value);
             fd.append('longitude', document.getElementById('longitude').value);
 
             if (capturedPhotoBlob) fd.append('photo', capturedPhotoBlob, 'incident_photo.jpg');
             if (capturedVideoBlob) fd.append('video', capturedVideoBlob, 'incident_video.webm');
 
-            const res = await fetch('/customer/request-garage', { method: 'POST', body: fd });
+            const res = await fetch('/customer/request-garage', {
+                method: 'POST',
+                credentials: 'include',
+                body: fd
+            });
             const data = await res.json();
             fb.classList.remove('hidden');
 
             if (res.ok && data.status === 'success') {
                 currentRequestId = data.request_id;
+                ACCEPTED_INCIDENTS_META[String(data.request_id)] = {
+                    id: data.request_id,
+                    garageName: data.garage_name || getGarageTargetName(),
+                    garagePhone: data.garage_phone || '',
+                    problemDescription: desc,
+                    photoUrl: data.photo_url || '',
+                    videoUrl: data.video_url || ''
+                };
                 fb.className = "rounded-xl p-3.5 text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
                 fb.innerText = currentLang === 'sw' ? "Imetumwa kwenda garage." : "Sent to garage.";
-                initSocket();
+
+                switchTab('chat');
+                await openChatIncident(
+                    data.request_id,
+                    data.garage_name || getGarageTargetName(),
+                    data.garage_phone || '',
+                    true
+                );
+                if (data.photo_url || data.video_url || desc) {
+                    const att = data.video_url
+                        ? { kind: 'video', url: data.video_url, name: `video_${data.request_id}.mp4` }
+                        : (data.photo_url ? { kind: 'image', url: data.photo_url, name: `photo_${data.request_id}.jpg` } : null);
+                    renderBubbleToArea('messages-area', 'chat', {
+                        msgId: `req_init_${data.request_id}`,
+                        text: desc,
+                        attachment: att,
+                        mine: true,
+                        timestamp: new Date().toISOString()
+                    });
+                }
+
+                if (data.request_status === 'ACCEPTED') {
+                    showGarageAcceptedBar(data.garage_name || getGarageTargetName());
+                }
             } else {
                 fb.className = "rounded-xl p-3.5 text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300";
                 fb.innerText = data.detail || (currentLang === 'sw' ? "Imeshindikana kutuma." : "Failed to send.");
@@ -848,6 +1213,7 @@
 
             const res = await fetch('/customer/submit-insurer-claim', {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
@@ -888,11 +1254,18 @@
 
         function ensureDayDivider(area, dateObj, trackerKey) {
             const key = dateObj.toDateString();
-            const prevKey = trackerKey === 'care' ? lastCareDay : lastChatDay;
-            if (prevKey !== key) {
-                if (trackerKey === 'care') lastCareDay = key;
-                else lastChatDay = key;
-
+            if (trackerKey === 'chat' && lastChatDay !== key) {
+                lastChatDay = key;
+                const line = document.createElement('div');
+                line.className = "flex items-center gap-3 my-2";
+                line.innerHTML = `
+                    <div class="flex-1 h-px bg-slate-800/80"></div>
+                    <span class="text-[11px] font-semibold text-slate-400 px-2">${formatDayLabel(dateObj)}</span>
+                    <div class="flex-1 h-px bg-slate-800/80"></div>
+                `;
+                area.appendChild(line);
+            } else if (trackerKey === 'care' && lastCareDay !== key) {
+                lastCareDay = key;
                 const line = document.createElement('div');
                 line.className = "flex items-center gap-3 my-2";
                 line.innerHTML = `
@@ -904,17 +1277,20 @@
             }
         }
 
-        function handleChatAttachment(event, kind) {
+        async function handleChatAttachment(event, kind) {
             const file = event.target.files[0];
             if (!file) return;
-            pendingAttachment = {
-                kind,
-                file,
-                name: file.name,
-                url: URL.createObjectURL(file)
-            };
-            document.getElementById('chat-attachment-label').innerText = `${kind.toUpperCase()}: ${file.name}`;
-            document.getElementById('chat-attachment-bar').classList.remove('hidden');
+
+            const uploaded = await uploadMediaToRoom(file);
+            if (uploaded && uploaded.url) {
+                pendingAttachment = {
+                    kind: uploaded.kind || kind,
+                    name: uploaded.name || file.name,
+                    url: uploaded.url
+                };
+                document.getElementById('chat-attachment-label').innerText = `${pendingAttachment.kind.toUpperCase()}: ${pendingAttachment.name}`;
+                document.getElementById('chat-attachment-bar').classList.remove('hidden');
+            }
         }
 
         function clearChatAttachment() {
@@ -926,20 +1302,157 @@
             document.getElementById('chat-attachment-label').innerText = '';
         }
 
-        function renderBubbleToArea(areaId, trackerKey, { text = '', attachment = null, mine = true, timestamp = null }) {
+        async function deleteCustomerMessageForMe(msgId, wrapperEl) {
+            if (!msgId || String(msgId).startsWith('req_init_')) {
+                if (wrapperEl) wrapperEl.remove();
+                return;
+            }
+            try {
+                const res = await fetch(`/chat/messages/${encodeURIComponent(msgId)}/delete`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role: 'customer' })
+                });
+                if (res.ok && wrapperEl) {
+                    wrapperEl.remove();
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function openCustMsgMenu(event, ctx) {
+            event.stopPropagation();
+            selectedCustBubbleCtx = ctx;
+            const isStarred = ctx.msgId && starredCustMsgIds.has(String(ctx.msgId));
+            document.getElementById('cust-menu-star-label').innerText = isStarred ? 'Unstar' : 'Star';
+
+            const menu = document.getElementById('cust-msg-context-menu');
+            const backdrop = document.getElementById('cust-msg-menu-backdrop');
+            backdrop.classList.remove('hidden');
+            menu.classList.remove('hidden');
+
+            const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+            const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+            const left = Math.min(window.innerWidth - 220, Math.max(12, clientX - 80));
+            const top = Math.min(window.innerHeight - 210, Math.max(12, clientY - 20));
+            menu.style.left = `${left}px`;
+            menu.style.top = `${top}px`;
+        }
+
+        function closeCustMsgMenu() {
+            document.getElementById('cust-msg-context-menu').classList.add('hidden');
+            document.getElementById('cust-msg-menu-backdrop').classList.add('hidden');
+        }
+
+        async function handleCustMenuAction(action) {
+            const ctx = selectedCustBubbleCtx;
+            closeCustMsgMenu();
+            if (!ctx) return;
+
+            if (action === 'copy') {
+                const toCopy = ctx.text || (ctx.attachment ? ctx.attachment.url : '');
+                if (toCopy && navigator.clipboard) {
+                    await navigator.clipboard.writeText(toCopy);
+                }
+            } else if (action === 'star') {
+                if (!ctx.msgId) return;
+                const key = String(ctx.msgId);
+                if (starredCustMsgIds.has(key)) {
+                    starredCustMsgIds.delete(key);
+                    if (ctx.starBadge) ctx.starBadge.classList.add('hidden');
+                } else {
+                    starredCustMsgIds.add(key);
+                    if (ctx.starBadge) ctx.starBadge.classList.remove('hidden');
+                }
+                localStorage.setItem('okoa_cust_starred', JSON.stringify([...starredCustMsgIds]));
+            } else if (action === 'forward') {
+                const targetsEl = document.getElementById('cust-forward-targets');
+                targetsEl.innerHTML = '';
+                Object.values(ACCEPTED_INCIDENTS_META).forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-blue-600 transition flex items-center justify-between text-xs font-bold";
+                    btn.innerHTML = `<span>${item.garageName}</span><span class="text-[10px] opacity-75">INC-${item.id}</span>`;
+                    btn.onclick = async () => {
+                        document.getElementById('cust-forward-modal').classList.add('hidden');
+                        const sock = ensureRoomSocket(item.id);
+                        const nowIso = new Date().toISOString();
+                        const cid = "fwd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+                        if (sock && sock.readyState === WebSocket.OPEN) {
+                            sock.send(JSON.stringify({
+                                type: 'chat',
+                                client_msg_id: cid,
+                                text: ctx.text || '',
+                                attachment: ctx.attachment || null,
+                                timestamp: nowIso
+                            }));
+                            if (String(item.id) === String(currentRequestId)) {
+                                pendingClientMsgIds.add(cid);
+                                renderBubbleToArea('messages-area', 'chat', {
+                                    clientMsgId: cid,
+                                    text: ctx.text || '',
+                                    attachment: ctx.attachment || null,
+                                    mine: true,
+                                    timestamp: nowIso
+                                });
+                            }
+                        }
+                    };
+                    targetsEl.appendChild(btn);
+                });
+                document.getElementById('cust-forward-modal').classList.remove('hidden');
+            } else if (action === 'delete') {
+                await deleteCustomerMessageForMe(ctx.wrapperEl.dataset.msgId || ctx.msgId, ctx.wrapperEl);
+            }
+        }
+
+        function attachLongPressAndClick(targetEl, getCtxFn) {
+            let pressTimer = null;
+            targetEl.addEventListener('click', (e) => {
+                if (e.target.closest('video, a')) return;
+                openCustMsgMenu(e, getCtxFn());
+            });
+            targetEl.addEventListener('touchstart', (e) => {
+                pressTimer = setTimeout(() => openCustMsgMenu(e, getCtxFn()), 450);
+            }, { passive: true });
+            targetEl.addEventListener('touchend', () => clearTimeout(pressTimer));
+            targetEl.addEventListener('touchmove', () => clearTimeout(pressTimer));
+        }
+
+        // iMessage style: mine (customer) = right + blue (#007AFF), peer (garage) = left + green (#22C55E)
+        function renderBubbleToArea(areaId, trackerKey, {
+            msgId = null,
+            clientMsgId = null,
+            senderLabel = '',
+            text = '',
+            attachment = null,
+            mine = true,
+            timestamp = null
+        }) {
+            if (trackerKey === 'chat' && msgId !== null && msgId !== undefined && rememberChatId(msgId)) {
+                return;
+            }
+
             const area = document.getElementById(areaId);
             const dt = timestamp ? new Date(timestamp) : new Date();
             ensureDayDivider(area, dt, trackerKey);
 
             const wrapper = document.createElement('div');
             wrapper.className = mine ? "flex flex-col items-end" : "flex flex-col items-start";
+            if (msgId) wrapper.dataset.msgId = String(msgId);
+            if (clientMsgId) wrapper.dataset.clientMsgId = String(clientMsgId);
+
+            const row = document.createElement('div');
+            row.className = "flex items-center gap-1.5 max-w-[82%]";
 
             const bubble = document.createElement('div');
             bubble.className = mine
-                ? "w-fit max-w-[75%] bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 shadow-xs space-y-1.5 break-words"
-                : "w-fit max-w-[75%] bg-slate-800 text-slate-100 rounded-2xl rounded-bl-sm px-3.5 py-2 space-y-1.5 break-words";
+                ? "cursor-pointer select-none w-fit bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 shadow-xs space-y-1.5 break-words"
+                : "cursor-pointer select-none w-fit bg-[#22C55E] text-white rounded-2xl rounded-bl-sm px-3.5 py-2 shadow-xs space-y-1.5 break-words";
 
-            if (attachment) {
+            if (attachment && attachment.url) {
                 if (attachment.kind === 'image') {
                     const img = document.createElement('img');
                     img.src = attachment.url;
@@ -949,7 +1462,8 @@
                     const vid = document.createElement('video');
                     vid.src = attachment.url;
                     vid.controls = true;
-                    vid.className = "max-h-48 rounded-xl bg-black";
+                    vid.playsinline = true;
+                    vid.className = "max-h-48 rounded-xl bg-black w-full";
                     bubble.appendChild(vid);
                 } else {
                     const link = document.createElement('a');
@@ -968,48 +1482,128 @@
                 bubble.appendChild(p);
             }
 
+            const starBadge = document.createElement('span');
+            const isInitiallyStarred = msgId && starredCustMsgIds.has(String(msgId));
+            starBadge.className = `${isInitiallyStarred ? '' : 'hidden'} text-[10px] text-amber-300 mt-0.5 px-1`;
+            starBadge.innerHTML = `<i class="fa-solid fa-star"></i>`;
+
+            if (trackerKey === 'chat') {
+                attachLongPressAndClick(bubble, () => ({
+                    msgId: wrapper.dataset.msgId || msgId,
+                    text,
+                    attachment,
+                    wrapperEl: wrapper,
+                    starBadge
+                }));
+            }
+
+            row.appendChild(bubble);
+
             const timeEl = document.createElement('span');
             timeEl.className = "text-[10px] text-slate-400 mt-1 px-1";
             timeEl.innerText = formatTimeLabel(dt);
 
-            wrapper.appendChild(bubble);
+            wrapper.appendChild(row);
+            wrapper.appendChild(starBadge);
             wrapper.appendChild(timeEl);
             area.appendChild(wrapper);
             area.scrollTop = area.scrollHeight;
         }
 
-        function initSocket() {
-            const room = currentRequestId || document.getElementById('garage_id').value || 'general';
-            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-            if (ws) ws.close();
-            ws = new WebSocket(`${proto}://${location.host}/ws/connect/${room}`);
-            ws.onmessage = (event) => {
-                const payload = JSON.parse(event.data);
-                if (payload.type === 'chat') {
+        async function loadIncidentChatHistory(incidentId, garageName) {
+            const area = document.getElementById('messages-area');
+            area.innerHTML = '';
+            lastChatDay = null;
+            renderedChatIds.clear();
+
+            try {
+                const res = await fetch(`/chat/history/${encodeURIComponent(incidentId)}?role=customer`, {
+                    credentials: 'include'
+                });
+                if (!res.ok) return;
+                const messages = await res.json();
+                messages.forEach(m => {
+                    const isMine = m.sender_role === 'customer';
                     renderBubbleToArea('messages-area', 'chat', {
-                        text: payload.text || '',
-                        attachment: payload.attachment || null,
-                        mine: false,
-                        timestamp: payload.timestamp || new Date().toISOString()
+                        msgId: m.id,
+                        senderLabel: isMine ? '' : (m.sender_name || garageName || 'Garage'),
+                        text: m.text || '',
+                        attachment: m.attachment || null,
+                        mine: isMine,
+                        timestamp: m.timestamp
                     });
-                }
-            };
+                });
+            } catch (err) {
+                console.error(err);
+            }
         }
 
-        function initCareSocket() {
-            const careRoom = "care_{{ customer.id if customer and customer.id else 'customer' }}";
+        function ensureRoomSocket(roomId) {
+            const idStr = String(roomId);
+            if (custRoomSockets[idStr] && custRoomSockets[idStr].readyState === WebSocket.OPEN) {
+                return custRoomSockets[idStr];
+            }
             const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-            careWs = new WebSocket(`${proto}://${location.host}/ws/care/${careRoom}`);
-            careWs.onmessage = (event) => {
+            const sock = new WebSocket(`${proto}://${location.host}/ws/connect/${idStr}?role=customer`);
+            custRoomSockets[idStr] = sock;
+            sock.onmessage = (event) => {
                 const payload = JSON.parse(event.data);
-                if (payload.type === 'care_chat' && payload.text) {
-                    renderBubbleToArea('care-messages-area', 'care', {
-                        text: payload.text,
-                        mine: false,
-                        timestamp: payload.timestamp || new Date().toISOString()
-                    });
+                if (payload.type === 'presence') {
+                    updatePeerPresenceUI(idStr, Boolean(payload.online), payload.last_seen);
+                } else if (payload.type === 'chat') {
+                    if (payload.client_msg_id && pendingClientMsgIds.has(payload.client_msg_id)) {
+                        pendingClientMsgIds.delete(payload.client_msg_id);
+                        if (payload.id) rememberChatId(payload.id);
+                        const existing = document.querySelector(`[data-client-msg-id="${payload.client_msg_id}"]`);
+                        if (existing && payload.id) existing.dataset.msgId = String(payload.id);
+                        return;
+                    }
+                    const isMine = payload.sender_role === 'customer';
+                    if (!isMine) {
+                        markRoomUnread(idStr, payload.text || (payload.attachment ? `[${payload.attachment.kind}]` : ''));
+                    }
+                    if (String(currentRequestId) === idStr) {
+                        renderBubbleToArea('messages-area', 'chat', {
+                            msgId: payload.id || null,
+                            senderLabel: isMine ? '' : (payload.sender_name || payload.sender || getGarageTargetName()),
+                            text: payload.text || '',
+                            attachment: payload.attachment || null,
+                            mine: isMine,
+                            timestamp: payload.timestamp || new Date().toISOString()
+                        });
+                    }
+                } else if (payload.status === 'ACCEPTED' || payload.type === 'accepted') {
+                    showGarageAcceptedBar(payload.garage_name || getGarageTargetName());
+                    if (String(currentRequestId) === idStr) {
+                        openChatIncident(idStr, payload.garage_name || getGarageTargetName(), payload.garage_phone || '', false);
+                    }
                 }
             };
+            return sock;
+        }
+
+        async function openChatIncident(incidentId, garageName, garagePhone, focusThread = true) {
+            if (!incidentId) return;
+            currentRequestId = incidentId;
+            const meta = ACCEPTED_INCIDENTS_META[String(incidentId)] || {};
+            const resolvedGarageName = garageName || meta.garageName || 'Garage';
+            const resolvedGaragePhone = garagePhone || meta.garagePhone || '';
+
+            document.getElementById('chat-garage-name').innerText = resolvedGarageName;
+            document.getElementById('chat-garage-phone').innerText = resolvedGaragePhone;
+            clearRoomUnread(incidentId);
+
+            showChatThreadPane(focusThread);
+            await loadIncidentChatHistory(incidentId, resolvedGarageName);
+            ws = ensureRoomSocket(incidentId);
+
+            try {
+                const presRes = await fetch(`/chat/presence/${encodeURIComponent(incidentId)}?role=customer`, { credentials: 'include' });
+                if (presRes.ok) {
+                    const p = await presRes.json();
+                    updatePeerPresenceUI(incidentId, Boolean(p.online), p.last_seen);
+                }
+            } catch (e) {}
         }
 
         function sendChatMessage(e) {
@@ -1017,23 +1611,28 @@
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
             if (!text && !pendingAttachment) return;
+            if (!currentRequestId) return;
 
             const attachmentToSend = pendingAttachment ? { ...pendingAttachment } : null;
             const nowIso = new Date().toISOString();
+            const clientMsgId = "cust_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+            pendingClientMsgIds.add(clientMsgId);
 
             renderBubbleToArea('messages-area', 'chat', {
+                clientMsgId,
                 text,
                 attachment: attachmentToSend,
                 mine: true,
                 timestamp: nowIso
             });
 
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({
+            const activeSock = ensureRoomSocket(currentRequestId);
+            if (activeSock && activeSock.readyState === WebSocket.OPEN) {
+                activeSock.send(JSON.stringify({
                     type: 'chat',
+                    client_msg_id: clientMsgId,
                     text,
-                    attachment_name: attachmentToSend ? attachmentToSend.name : null,
-                    attachment_kind: attachmentToSend ? attachmentToSend.kind : null,
+                    attachment: attachmentToSend,
                     timestamp: nowIso
                 }));
             }
@@ -1054,15 +1653,6 @@
                 mine: true,
                 timestamp: nowIso
             });
-
-            if (careWs && careWs.readyState === WebSocket.OPEN) {
-                careWs.send(JSON.stringify({
-                    type: 'care_chat',
-                    text,
-                    timestamp: nowIso
-                }));
-            }
-
             input.value = '';
         }
 
@@ -1140,8 +1730,11 @@
             applyTheme();
             setLanguage(currentLang);
             locateCustomer();
-            initSocket();
-            initCareSocket();
+            Object.keys(ACCEPTED_INCIDENTS_META).forEach(id => ensureRoomSocket(id));
+            if (currentRequestId) {
+                const m = ACCEPTED_INCIDENTS_META[String(currentRequestId)];
+                openChatIncident(currentRequestId, m ? m.garageName : 'Garage', m ? m.garagePhone : '', false);
+            }
         });
     </script>
 </body>

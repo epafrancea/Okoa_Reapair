@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="sw" id="cust-html-root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OkoaRepair — Messages</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-white text-slate-900 antialiased h-screen overflow-hidden flex flex-col">
+
+    <div class="flex-1 flex h-full overflow-hidden">
+
+        <!-- LEFT SIDEBAR (Desktop: always visible | Mobile: visible unless chat is open) -->
+        <aside id="customer-garages-sidebar"
+               class="w-full md:w-96 lg:w-[400px] border-r border-slate-200 flex flex-col bg-white shrink-0">
+
+            <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg font-extrabold tracking-tight text-slate-900">
+                        {{ customer.full_name or 'Mteja' }}
+                    </span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
+                        OkoaRepair
+                    </span>
+                </div>
+                <a href="/customer/dashboard" title="Dashboard"
+                   class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700 transition">
+                    <i class="fa-solid fa-house text-sm"></i>
+                </a>
+            </div>
+
+            <div class="px-5 pb-4">
+                <div class="flex items-center gap-2.5 bg-slate-100 rounded-xl px-3.5 py-2.5">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i>
+                    <input type="text" id="garage-search-input" oninput="filterGaragesList()"
+                           placeholder="Search garage..."
+                           class="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="px-5 pb-2 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">Messages</h2>
+                <span class="text-xs font-semibold text-slate-400">{{ accepted_incidents | length }}</span>
+            </div>
+
+            <div id="customer-garages-list" class="flex-1 overflow-y-auto px-2 space-y-1 pb-4">
+                {% if accepted_incidents %}
+                    {% for inc in accepted_incidents %}
+                    <button type="button"
+                            data-garage-name="{{ (inc.garage_name or 'Garage') | lower }}"
+                            data-incident-id="{{ inc.id }}"
+                            onclick="selectGarageRoom({{ inc.id }}, '{{ (inc.garage_name or 'Garage') | replace("'", "\\'") }}', '{{ inc.garage_phone or '' }}', '{{ inc.status }}')"
+                            class="garage-item-btn w-full flex items-center gap-3.5 px-3 py-3 rounded-2xl hover:bg-slate-50 transition text-left">
+                        <div class="w-12 h-12 rounded-full bg-blue-600/10 text-blue-600 flex items-center justify-center font-extrabold text-base shrink-0">
+                            <i class="fa-solid fa-warehouse"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-sm font-bold text-slate-900 truncate">
+                                    {{ inc.garage_name or 'Garage' }}
+                                </p>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                                    INC-{{ inc.id }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 truncate mt-0.5">
+                                {{ inc.problem_description or inc.incident_type or 'Mawasiliano ya huduma' }}
+                            </p>
+                        </div>
+                    </button>
+                    {% endfor %}
+                {% else %}
+                    <div class="px-5 py-10 text-center text-xs text-slate-400">
+                        Hakuna gereji iliyokubali ombi lako bado. Ukishatuma video/picha na gereji ikakubali, itaonekana hapa.
+                    </div>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- RIGHT CHAT AREA (Desktop: always visible | Mobile: full screen when a garage is selected) -->
+        <main id="customer-chat-panel"
+              class="hidden md:flex flex-1 flex-col bg-white h-full overflow-hidden">
+
+            <div id="customer-empty-state" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-20 h-20 rounded-full border-2 border-slate-900 flex items-center justify-center mb-4">
+                    <i class="fa-regular fa-paper-plane text-3xl text-slate-900"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-slate-900">Your messages</h3>
+                <p class="text-sm text-slate-500 mt-1">
+                    Chagua gereji upande wa kushoto ili kuanza au kuendelea na meseji.
+                </p>
+            </div>
+
+            <div id="customer-active-chat" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+
+                <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-white">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button type="button" onclick="backToGaragesMobile()"
+                                class="md:hidden w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-800 shrink-0">
+                            <i class="fa-solid fa-arrow-left"></i>
+                        </button>
+                        <div class="w-10 h-10 rounded-full bg-blue-600/10 text-blue-600 flex items-center justify-center font-bold shrink-0">
+                            <i class="fa-solid fa-warehouse text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 id="active-garage-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                                Garage
+                            </h3>
+                            <p id="active-garage-sub" class="text-xs text-slate-500 truncate"></p>
+                        </div>
+                    </div>
+
+                    <a id="active-garage-call-link" href="#"
+                       class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-800 transition shrink-0"
+                       title="Call Garage">
+                        <i class="fa-solid fa-phone text-xs"></i>
+                    </a>
+                </div>
+
+                <div id="customer-messages-area" class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3 bg-white"></div>
+
+                <div id="cust-attachment-bar" class="hidden px-4 sm:px-6 py-2 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+                    <span id="cust-attachment-label" class="font-semibold text-blue-600 truncate"></span>
+                    <button type="button" onclick="clearCustAttachment()" class="text-red-500 font-bold">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <input type="file" id="cust-photo-input" accept="image/*" class="hidden" onchange="handleCustAttachment(event, 'image')">
+                <input type="file" id="cust-video-input" accept="video/*" class="hidden" onchange="handleCustAttachment(event, 'video')">
+                <input type="file" id="cust-doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleCustAttachment(event, 'document')">
+
+                <form onsubmit="sendCustomerChatMessage(event)"
+                      class="p-3 sm:px-6 sm:py-4 border-t border-slate-200 bg-white flex items-center gap-2">
+                    <button type="button" onclick="document.getElementById('cust-photo-input').click()" title="Photo"
+                            class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <i class="fa-regular fa-image"></i>
+                    </button>
+                    <button type="button" onclick="document.getElementById('cust-video-input').click()" title="Video"
+                            class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-video text-sm"></i>
+                    </button>
+                    <button type="button" onclick="document.getElementById('cust-doc-input').click()" title="Document"
+                            class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-paperclip text-sm"></i>
+                    </button>
+
+                    <div class="flex-1 flex items-center border border-slate-300 rounded-full px-4 py-2">
+                        <input type="text" id="customer-chat-input"
+                               placeholder="Message..."
+                               class="w-full bg-transparent text-sm text-slate-900 focus:outline-none">
+                    </div>
+
+                    <button type="submit" aria-label="Send"
+                            class="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-500 text-white flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-arrow-up text-xs"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const CUSTOMER_ROLE = "customer";
+        const INCIDENTS_META = {
+            {% for inc in accepted_incidents %}
+            "{{ inc.id }}": {
+                id: {{ inc.id }},
+                garageName: "{{ (inc.garage_name or 'Garage') | replace('"', '\\"') | replace("'", "\\'") }}",
+                garagePhone: "{{ (inc.garage_phone or '') | replace('"', '\\"') | replace("'", "\\'") }}",
+                problemDescription: "{{ (inc.problem_description or inc.incident_type or '') | replace('"', '\\"') | replace("'", "\\'") }}",
+                videoUrl: "{{ (inc.video_url or '') | replace('"', '\\"') }}",
+                photoUrl: "{{ (inc.photo_url or '') | replace('"', '\\"') }}"
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        let activeCustRoomId = null;
+        let activeGarageName = "Garage";
+        let activeGaragePhone = "";
+        let custWs = null;
+        let custAttachment = null;
+        let lastCustMsgDay = null;
+        const custSeenIds = new Set();
+        const custPendingClientIds = new Set();
+
+        function isMobileViewport() {
+            return window.innerWidth < 768;
+        }
+
+        function rememberCustId(id) {
+            if (id === null || id === undefined) return false;
+            const key = String(id);
+            if (custSeenIds.has(key)) return true;
+            custSeenIds.add(key);
+            return false;
+        }
+
+        function filterGaragesList() {
+            const q = (document.getElementById("garage-search-input").value || "").toLowerCase().trim();
+            document.querySelectorAll(".garage-item-btn").forEach(btn => {
+                const name = btn.getAttribute("data-garage-name") || "";
+                btn.classList.toggle("hidden", q && !name.includes(q));
+            });
+        }
+
+        function backToGaragesMobile() {
+            document.getElementById("customer-chat-panel").classList.add("hidden");
+            document.getElementById("customer-garages-sidebar").classList.remove("hidden");
+        }
+
+        function showChatPanelLayout() {
+            document.getElementById("customer-empty-state").classList.add("hidden");
+            document.getElementById("customer-active-chat").classList.remove("hidden");
+            document.getElementById("customer-chat-panel").classList.remove("hidden");
+            document.getElementById("customer-chat-panel").classList.add("flex");
+            if (isMobileViewport()) {
+                document.getElementById("customer-garages-sidebar").classList.add("hidden");
+            }
+        }
+
+        function formatCustDayLabel(dateObj) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const msgDay = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const diffDays = Math.round((today - msgDay) / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) return "Leo";
+            if (diffDays === 1) return "Jana";
+            if (diffDays > 1 && diffDays < 7) {
+                return dateObj.toLocaleDateString("sw-TZ", { weekday: "long" });
+            }
+            return dateObj.toLocaleDateString("sw-TZ", { day: "numeric", month: "short", year: "numeric" });
+        }
+
+        function seedInitialRequestBubble(roomId) {
+            const meta = INCIDENTS_META[String(roomId)];
+            if (!meta) return;
+            const seedKey = `cust_seed_${roomId}`;
+            if (rememberCustId(seedKey)) return;
+
+            if (meta.videoUrl) {
+                appendCustBubble({
+                    msgId: seedKey,
+                    text: meta.problemDescription || "Video fupi ya ombi la msaada",
+                    attachment: { kind: "video", url: meta.videoUrl, name: `request_${roomId}.mp4` },
+                    mine: true,
+                    timestamp: new Date().toISOString()
+                });
+            } else if (meta.photoUrl) {
+                appendCustBubble({
+                    msgId: seedKey,
+                    text: meta.problemDescription || "Picha ya ombi la msaada",
+                    attachment: { kind: "image", url: meta.photoUrl, name: `request_${roomId}.jpg` },
+                    mine: true,
+                    timestamp: new Date().toISOString()
+                });
+            }
+        }
+
+        async function loadCustomerHistory(roomId) {
+            const area = document.getElementById("customer-messages-area");
+            area.innerHTML = "";
+            lastCustMsgDay = null;
+            custSeenIds.clear();
+
+            try {
+                const res = await fetch(`/chat/history/${encodeURIComponent(roomId)}`, {
+                    credentials: "include"
+                });
+                if (!res.ok) return;
+                const messages = await res.json();
+                if (!messages || messages.length === 0) {
+                    seedInitialRequestBubble(roomId);
+                    return;
+                }
+                messages.forEach(m => {
+                    const isMine = m.sender_role === CUSTOMER_ROLE;
+                    appendCustBubble({
+                        msgId: m.id,
+                        senderLabel: isMine ? "" : (m.sender_name || activeGarageName || "Garage"),
+                        text: m.text || "",
+                        attachment: m.attachment || null,
+                        mine: isMine,
+                        timestamp: m.timestamp
+                    });
+                });
+            } catch (err) {
+                console.error("Error loading customer chat history:", err);
+            }
+        }
+
+        async function deleteCustMessageForMe(msgId, wrapperEl) {
+            if (!msgId || String(msgId).startsWith("cust_seed_")) {
+                if (wrapperEl) wrapperEl.remove();
+                return;
+            }
+            try {
+                const res = await fetch(`/chat/messages/${encodeURIComponent(msgId)}/delete`, {
+                    method: "POST",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ role: CUSTOMER_ROLE })
+                });
+                if (res.ok && wrapperEl) {
+                    wrapperEl.remove();
+                }
+            } catch (err) {
+                console.error("Failed to delete message:", err);
+            }
+        }
+
+        async function selectGarageRoom(roomId, garageName, garagePhone, statusText = "") {
+            if (!roomId) return;
+            activeCustRoomId = String(roomId);
+            const meta = INCIDENTS_META[activeCustRoomId] || {};
+            activeGarageName = garageName || meta.garageName || "Garage";
+            activeGaragePhone = garagePhone || meta.garagePhone || "";
+
+            document.getElementById("active-garage-title").innerText = activeGarageName;
+            document.getElementById("active-garage-sub").innerText =
+                activeGaragePhone ? `${activeGaragePhone}${statusText ? " • " + statusText : ""}` : statusText;
+
+            const callLink = document.getElementById("active-garage-call-link");
+            callLink.href = activeGaragePhone ? `tel:${activeGaragePhone}` : "#";
+
+            showChatPanelLayout();
+            await loadCustomerHistory(activeCustRoomId);
+            connectCustomerSocket();
+        }
+
+        function connectCustomerSocket() {
+            if (!activeCustRoomId) return;
+            const proto = location.protocol === "https:" ? "wss" : "ws";
+            if (custWs) custWs.close();
+            custWs = new WebSocket(`${proto}://${location.host}/ws/connect/${activeCustRoomId}`);
+            custWs.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === "chat") {
+                    if (payload.client_msg_id && custPendingClientIds.has(payload.client_msg_id)) {
+                        custPendingClientIds.delete(payload.client_msg_id);
+                        if (payload.id) rememberCustId(payload.id);
+                        const existing = document.querySelector(`[data-client-msg-id="${payload.client_msg_id}"]`);
+                        if (existing && payload.id) existing.dataset.msgId = String(payload.id);
+                        return;
+                    }
+                    const isMine = payload.sender_role === CUSTOMER_ROLE;
+                    appendCustBubble({
+                        msgId: payload.id || null,
+                        senderLabel: isMine ? "" : (payload.sender_name || payload.sender || activeGarageName || "Garage"),
+                        text: payload.text || "",
+                        attachment: payload.attachment || null,
+                        mine: isMine,
+                        timestamp: payload.timestamp || new Date().toISOString()
+                    });
+                }
+            };
+        }
+
+        async function handleCustAttachment(event, kind) {
+            const file = event.target.files[0];
+            if (!file || !activeCustRoomId) return;
+            const fd = new FormData();
+            fd.append("file", file);
+            const res = await fetch(`/chat/upload-media/${encodeURIComponent(activeCustRoomId)}`, {
+                method: "POST",
+                credentials: "include",
+                body: fd
+            });
+            if (!res.ok) {
+                alert("Imeshindwa kupakia faili.");
+                return;
+            }
+            const uploaded = await res.json();
+            custAttachment = {
+                kind: uploaded.kind || kind,
+                name: uploaded.name || file.name,
+                url: uploaded.url
+            };
+            document.getElementById("cust-attachment-label").innerText = `${custAttachment.kind.toUpperCase()}: ${custAttachment.name}`;
+            document.getElementById("cust-attachment-bar").classList.remove("hidden");
+        }
+
+        function clearCustAttachment() {
+            custAttachment = null;
+            document.getElementById("cust-photo-input").value = "";
+            document.getElementById("cust-video-input").value = "";
+            document.getElementById("cust-doc-input").value = "";
+            document.getElementById("cust-attachment-bar").classList.add("hidden");
+            document.getElementById("cust-attachment-label").innerText = "";
+        }
+
+        function appendCustBubble({
+            msgId = null,
+            clientMsgId = null,
+            senderLabel = "",
+            text = "",
+            attachment = null,
+            mine = true,
+            timestamp = null
+        }) {
+            if (msgId !== null && msgId !== undefined && rememberCustId(msgId)) return;
+
+            const area = document.getElementById("customer-messages-area");
+            const dt = timestamp ? new Date(timestamp) : new Date();
+            const dayKey = dt.toDateString();
+
+            if (lastCustMsgDay !== dayKey) {
+                lastCustMsgDay = dayKey;
+                const divider = document.createElement("div");
+                divider.className = "flex items-center gap-3 my-2";
+                divider.innerHTML = `
+                    <div class="flex-1 h-px bg-slate-200"></div>
+                    <span class="text-[11px] font-semibold text-slate-400 px-2">${formatCustDayLabel(dt)}</span>
+                    <div class="flex-1 h-px bg-slate-200"></div>
+                `;
+                area.appendChild(divider);
+            }
+
+            const wrapper = document.createElement("div");
+            wrapper.className = mine ? "flex flex-col items-end" : "flex flex-col items-start";
+            if (msgId) wrapper.dataset.msgId = String(msgId);
+            if (clientMsgId) wrapper.dataset.clientMsgId = String(clientMsgId);
+
+            if (!mine && senderLabel) {
+                const tag = document.createElement("span");
+                tag.className = "text-[10px] font-bold text-slate-500 mb-1 px-1";
+                tag.innerText = senderLabel;
+                wrapper.appendChild(tag);
+            }
+
+            const row = document.createElement("div");
+            row.className = "flex items-center gap-1.5 max-w-[82%]";
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.title = "Futa kwangu tu";
+            delBtn.className = "opacity-60 hover:opacity-100 text-[11px] text-slate-400 hover:text-red-500 px-1.5 py-1 transition";
+            delBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i>`;
+            delBtn.onclick = () => deleteCustMessageForMe(wrapper.dataset.msgId || msgId, wrapper);
+
+            const bubble = document.createElement("div");
+            bubble.className = mine
+                ? "w-fit bg-[#007AFF] text-white rounded-2xl rounded-br-sm px-3.5 py-2 space-y-1.5 break-words"
+                : "w-fit bg-slate-100 text-slate-900 rounded-2xl rounded-bl-sm px-3.5 py-2 space-y-1.5 break-words";
+
+            if (attachment && attachment.url) {
+                if (attachment.kind === "image") {
+                    const img = document.createElement("img");
+                    img.src = attachment.url;
+                    img.className = "max-h-48 rounded-xl object-cover";
+                    bubble.appendChild(img);
+                } else if (attachment.kind === "video") {
+                    const vid = document.createElement("video");
+                    vid.src = attachment.url;
+                    vid.controls = true;
+                    vid.playsinline = true;
+                    vid.className = "max-h-52 rounded-xl bg-black w-full";
+                    bubble.appendChild(vid);
+                } else {
+                    const link = document.createElement("a");
+                    link.href = attachment.url;
+                    link.download = attachment.name || "document";
+                    link.className = "flex items-center gap-2 text-xs underline font-semibold py-1";
+                    link.innerHTML = `<i class="fa-solid fa-file-lines"></i><span>${attachment.name || "Document"}</span>`;
+                    bubble.appendChild(link);
+                }
+            }
+
+            if (text) {
+                const p = document.createElement("p");
+                p.innerText = text;
+                bubble.appendChild(p);
+            }
+
+            if (mine) {
+                row.appendChild(delBtn);
+                row.appendChild(bubble);
+            } else {
+                row.appendChild(bubble);
+                row.appendChild(delBtn);
+            }
+
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "text-[10px] text-slate-400 mt-1 px-1";
+            timeSpan.innerText = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+            wrapper.appendChild(row);
+            wrapper.appendChild(timeSpan);
+            area.appendChild(wrapper);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendCustomerChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById("customer-chat-input");
+            const text = input.value.trim();
+            if (!text && !custAttachment) return;
+            if (!activeCustRoomId) return;
+
+            const att = custAttachment ? { ...custAttachment } : null;
+            const nowIso = new Date().toISOString();
+            const clientMsgId = "cc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+            custPendingClientIds.add(clientMsgId);
+
+            appendCustBubble({
+                clientMsgId,
+                text,
+                attachment: att,
+                mine: true,
+                timestamp: nowIso
+            });
+
+            if (custWs && custWs.readyState === WebSocket.OPEN) {
+                custWs.send(JSON.stringify({
+                    type: "chat",
+                    client_msg_id: clientMsgId,
+                    text,
+                    attachment: att,
+                    timestamp: nowIso
+                }));
+            }
+
+            input.value = "";
+            clearCustAttachment();
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const preferredId = "{{ initial_incident_id or '' }}";
+            if (preferredId && INCIDENTS_META[preferredId]) {
+                const m = INCIDENTS_META[preferredId];
+                selectGarageRoom(m.id, m.garageName, m.garagePhone);
+            } else if (!isMobileViewport()) {
+                const firstKey = Object.keys(INCIDENTS_META)[0];
+                if (firstKey) {
+                    const m = INCIDENTS_META[firstKey];
+                    selectGarageRoom(m.id, m.garageName, m.garagePhone);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
