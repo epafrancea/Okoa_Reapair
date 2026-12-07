@@ -23,7 +23,7 @@ router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-secret-key-change-in-prod")
+SECRET_KEY = os.getenv("SECRET_KEY", "okoarepair-fixed-secret-key-2026")
 ALGORITHM = "HS256"
 COOKIE_NAME = "okoa_customer_token"
 UPLOAD_DIR = "app/static/uploads/incidents"
@@ -53,10 +53,27 @@ def get_current_customer(request: Request, db: Session = Depends(get_db)):
         return None
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        customer_id = int(payload.get("sub"))
+        sub = payload.get("sub")
+        if sub is None:
+            return None
+        customer_id = int(sub)
         return db.query(CustomerModel).filter(CustomerModel.id == customer_id).first()
     except (JWTError, TypeError, ValueError):
         return None
+
+
+def _attach_auth_cookie(redirect: RedirectResponse, request: Request, token: str) -> RedirectResponse:
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    redirect.set_cookie(
+        key=COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=is_https,
+        path="/",
+        max_age=60 * 60 * 24 * 7,
+    )
+    return redirect
 
 
 def _save_file_to_disk(file: Optional[UploadFile], prefix: str) -> Optional[str]:
@@ -224,15 +241,9 @@ def register_customer(
     db.refresh(customer)
 
     token = create_access_token(customer.id)
-    redirect = RedirectResponse(url=next_url or "/customer/dashboard", status_code=303)
-    redirect.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
-        httponly=True,
-        samesite="lax",
-        max_age=60 * 60 * 24 * 7,
-    )
-    return redirect
+    target = next_url if next_url and next_url.startswith("/") else "/customer/dashboard"
+    redirect = RedirectResponse(url=target, status_code=303)
+    return _attach_auth_cookie(redirect, request, token)
 
 
 @router.get("/auth/login", response_class=HTMLResponse)
@@ -270,26 +281,20 @@ def login_customer(
             },
         )
 
-    if not customer.password.startswith("$pbkdf2-sha256$"):
+    if not str(customer.password).startswith("$pbkdf2-sha256$"):
         customer.password = hash_password(password)
         db.commit()
 
     token = create_access_token(customer.id)
-    redirect = RedirectResponse(url=next_url or "/customer/dashboard", status_code=303)
-    redirect.set_cookie(
-        key=COOKIE_NAME,
-        value=token,
-        httponly=True,
-        samesite="lax",
-        max_age=60 * 60 * 24 * 7,
-    )
-    return redirect
+    target = next_url if next_url and next_url.startswith("/") else "/customer/dashboard"
+    redirect = RedirectResponse(url=target, status_code=303)
+    return _attach_auth_cookie(redirect, request, token)
 
 
 @router.post("/customer/logout")
 def logout_customer():
     redirect = RedirectResponse(url="/customer/login", status_code=303)
-    redirect.delete_cookie(COOKIE_NAME)
+    redirect.delete_cookie(COOKIE_NAME, path="/")
     return redirect
 
 
